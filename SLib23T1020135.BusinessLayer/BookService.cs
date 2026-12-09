@@ -227,6 +227,45 @@ namespace SLib23T1020135.BusinessLayer
             return await _bookRepository.UpdateCopyAsync(copy);
         }
 
+        public async Task<int> UpdateCopiesBatchAsync(
+            IEnumerable<int> copyIds,
+            bool updateLocation,
+            int? locationId,
+            string? copyCondition,
+            string? copyStatus,
+            bool updateNotes,
+            string? notes)
+        {
+            var ids = copyIds?.Where(id => id > 0).Distinct().ToList() ?? new List<int>();
+            if (ids.Count == 0)
+                throw new ArgumentException("Vui lòng chọn ít nhất 1 bản sao để cập nhật.");
+
+            bool hasCondition = !string.IsNullOrWhiteSpace(copyCondition);
+            bool hasStatus = !string.IsNullOrWhiteSpace(copyStatus);
+
+            if (!updateLocation && !hasCondition && !hasStatus && !updateNotes)
+                throw new ArgumentException("Vui lòng chọn ít nhất 1 thông tin cần thay đổi.");
+
+            if (hasStatus)
+            {
+                foreach (var id in ids)
+                {
+                    var existing = await _bookRepository.GetCopyAsync(id);
+                    if (existing != null && existing.CopyStatus == "OnLoan" && copyStatus != "OnLoan")
+                    {
+                        throw new InvalidOperationException($"Bản sao '{existing.Barcode}' đang được độc giả mượn, không thể đổi trạng thái lưu thông.");
+                    }
+                }
+            }
+
+            string? cleanNotes = updateNotes && !string.IsNullOrWhiteSpace(notes) ? notes.Trim() : null;
+            return await _bookRepository.UpdateCopiesBatchAsync(
+                ids, updateLocation, locationId,
+                hasCondition ? copyCondition!.Trim() : null,
+                hasStatus ? copyStatus!.Trim() : null,
+                updateNotes, cleanNotes);
+        }
+
         public async Task<bool> DeleteCopyAsync(int bookCopyId)
         {
             var existing = await _bookRepository.GetCopyAsync(bookCopyId);

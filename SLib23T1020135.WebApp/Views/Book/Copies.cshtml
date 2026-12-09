@@ -96,10 +96,28 @@
                             </div>
                         </form>
 
+                        <div id="bulkActionBar" class="d-none alert alert-primary py-2 px-3 mb-2 d-flex justify-content-between align-items-center flex-wrap gap-2">
+                            <div>
+                                <i class="bi bi-check2-square me-1"></i>
+                                Đã chọn <strong id="selectedCopyCount">0</strong> bản sao
+                            </div>
+                            <div class="d-flex gap-2">
+                                <button type="button" id="btnOpenBulkEdit" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#bulkEditCopiesModal">
+                                    <i class="bi bi-pencil-square me-1"></i> Chỉnh sửa / Di chuyển hàng loạt
+                                </button>
+                                <button type="button" id="btnClearCopySelection" class="btn btn-sm btn-outline-secondary">
+                                    Bỏ chọn
+                                </button>
+                            </div>
+                        </div>
+
                         <div class="table-responsive">
                             <table class="table table-sm table-bordered table-hover align-middle mb-0">
                                 <thead class="table-light">
                                     <tr>
+                                        <th class="text-center" style="width: 40px;">
+                                            <input type="checkbox" id="checkAllCopies" class="form-check-input" title="Chọn tất cả" />
+                                        </th>
                                         <th class="text-center" style="width: 120px;">Mã vạch</th>
                                         <th>Vị trí lưu trữ</th>
                                         <th class="text-center" style="width: 110px;">Ngày nhập</th>
@@ -112,13 +130,16 @@
                                 <tbody>
                                     @if (!Model.Any())
                                     {
-                                        <tr><td colspan="7" class="text-center text-muted py-4">Chưa có bản sao vật lý nào cho đầu sách này.</td></tr>
+                                        <tr><td colspan="8" class="text-center text-muted py-4">Chưa có bản sao vật lý nào cho đầu sách này.</td></tr>
                                     }
                                     else
                                     {
                                         foreach (var cp in Model)
                                         {
                                             <tr>
+                                                <td class="text-center">
+                                                    <input type="checkbox" class="form-check-input copy-checkbox" value="@cp.BookCopyId" />
+                                                </td>
                                                 <td class="text-center fw-bold text-primary">@cp.Barcode</td>
                                                 <td>@(string.IsNullOrEmpty(cp.LocationName) ? "Chưa xếp kệ" : $"{cp.LocationCode} - {cp.LocationName}")</td>
                                                 <td class="text-center">@cp.AcquisitionDate?.ToString("dd/MM/yyyy")</td>
@@ -336,6 +357,76 @@
     </div>
 </div>
 
+<!-- MODAL CHỈNH SỬA / DI CHUYỂN HÀNG LOẠT -->
+<div class="modal fade" id="bulkEditCopiesModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form action="~/Book/UpdateCopiesBatch" method="post" id="bulkEditCopiesForm">
+                <input type="hidden" name="bookId" value="@book?.BookId" />
+                <div id="bulkCopyIdsContainer"></div>
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold text-primary">
+                        <i class="bi bi-pencil-square me-2"></i>Chỉnh sửa hàng loạt (<span id="bulkModalCount">0</span> bản sao)
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="alert alert-light border small mb-3">
+                        Chỉ những mục bạn chọn giá trị mới sẽ được cập nhật. Các mục để <strong>-- Không thay đổi --</strong> sẽ giữ nguyên dữ liệu cũ.
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-12">
+                            <label class="form-label fw-bold">Vị trí lưu trữ (Di chuyển kệ)</label>
+                            <select name="locationOption" class="form-select">
+                                <option value="">-- Không thay đổi --</option>
+                                <option value="0">-- Bỏ vị trí (Chưa xếp kệ) --</option>
+                                @if (locations != null)
+                                {
+                                    foreach (var loc in locations)
+                                    {
+                                        <option value="@loc.LocationId">@loc.LocationCode - @loc.LocationName</option>
+                                    }
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Tình trạng</label>
+                            <select name="copyCondition" class="form-select">
+                                <option value="">-- Không thay đổi --</option>
+                                <option value="New">Mới (New)</option>
+                                <option value="Good">Tốt (Good)</option>
+                                <option value="Fair">Khá (Fair)</option>
+                                <option value="Damaged">Hư hỏng (Damaged)</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Lưu thông</label>
+                            <select name="copyStatus" class="form-select">
+                                <option value="">-- Không thay đổi --</option>
+                                <option value="Available">Sẵn sàng (Available)</option>
+                                <option value="Reserved">Đặt trước (Reserved)</option>
+                                <option value="Lost">Báo mất (Lost)</option>
+                                <option value="Withdrawn">Thanh lý (Withdrawn)</option>
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <div class="form-check mb-1">
+                                <input class="form-check-input" type="checkbox" id="chkUpdateNotes" name="updateNotes" value="true" />
+                                <label class="form-check-label fw-bold" for="chkUpdateNotes">Cập nhật ghi chú</label>
+                            </div>
+                            <textarea name="notes" id="bulkNotesInput" class="form-control" rows="2" placeholder="Nhập ghi chú mới (để trống nếu muốn xóa ghi chú cũ)..." disabled></textarea>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-primary">Áp dụng thay đổi</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
 <script>
     document.addEventListener("DOMContentLoaded", function () {
         document.querySelectorAll(".btn-edit-copy").forEach(btn => {
@@ -360,5 +451,72 @@
                 document.getElementById("editCopyNotes").value = this.dataset.notes;
             });
         });
+
+        // Chọn nhiều bản sao để chỉnh sửa / di chuyển hàng loạt
+        const checkAll = document.getElementById("checkAllCopies");
+        const checkboxes = Array.from(document.querySelectorAll(".copy-checkbox"));
+        const bulkBar = document.getElementById("bulkActionBar");
+        const selectedCountEl = document.getElementById("selectedCopyCount");
+        const bulkModalCountEl = document.getElementById("bulkModalCount");
+        const bulkIdsContainer = document.getElementById("bulkCopyIdsContainer");
+        const btnClearSelection = document.getElementById("btnClearCopySelection");
+        const btnOpenBulkEdit = document.getElementById("btnOpenBulkEdit");
+        const chkUpdateNotes = document.getElementById("chkUpdateNotes");
+        const bulkNotesInput = document.getElementById("bulkNotesInput");
+
+        function updateSelectionUI() {
+            const checked = checkboxes.filter(cb => cb.checked);
+            const count = checked.length;
+
+            selectedCountEl.textContent = count;
+            if (count > 0) {
+                bulkBar.classList.remove("d-none");
+            } else {
+                bulkBar.classList.add("d-none");
+            }
+
+            if (checkAll) {
+                checkAll.checked = checkboxes.length > 0 && count === checkboxes.length;
+                checkAll.indeterminate = count > 0 && count < checkboxes.length;
+            }
+        }
+
+        if (checkAll) {
+            checkAll.addEventListener("change", function () {
+                checkboxes.forEach(cb => cb.checked = checkAll.checked);
+                updateSelectionUI();
+            });
+        }
+
+        checkboxes.forEach(cb => cb.addEventListener("change", updateSelectionUI));
+
+        if (btnClearSelection) {
+            btnClearSelection.addEventListener("click", function () {
+                checkboxes.forEach(cb => cb.checked = false);
+                updateSelectionUI();
+            });
+        }
+
+        if (btnOpenBulkEdit) {
+            btnOpenBulkEdit.addEventListener("click", function () {
+                const checked = checkboxes.filter(cb => cb.checked);
+                bulkModalCountEl.textContent = checked.length;
+                bulkIdsContainer.innerHTML = "";
+                checked.forEach(cb => {
+                    const input = document.createElement("input");
+                    input.type = "hidden";
+                    input.name = "copyIds";
+                    input.value = cb.value;
+                    bulkIdsContainer.appendChild(input);
+                });
+            });
+        }
+
+        if (chkUpdateNotes && bulkNotesInput) {
+            chkUpdateNotes.addEventListener("change", function () {
+                bulkNotesInput.disabled = !this.checked;
+                if (this.checked) bulkNotesInput.focus();
+            });
+        }
     });
 </script>

@@ -272,6 +272,40 @@ namespace SLib23T1020135.WebApp.Controllers
         }
 
         [HttpPost]
+        public async Task<IActionResult> UpdateCopiesBatch(
+            int bookId,
+            int[] copyIds,
+            string? locationOption,
+            string? copyCondition,
+            string? copyStatus,
+            bool updateNotes,
+            string? notes)
+        {
+            try
+            {
+                bool updateLocation = false;
+                int? locationId = null;
+
+                if (!string.IsNullOrWhiteSpace(locationOption))
+                {
+                    updateLocation = true;
+                    if (int.TryParse(locationOption, out int parsedLoc) && parsedLoc > 0)
+                        locationId = parsedLoc;
+                }
+
+                int updatedCount = await _bookService.UpdateCopiesBatchAsync(
+                    copyIds, updateLocation, locationId, copyCondition, copyStatus, updateNotes, notes);
+
+                TempData["SuccessMessage"] = $"Đã cập nhật hàng loạt {updatedCount} bản sao sách.";
+            }
+            catch (Exception ex)
+            {
+                TempData["ErrorMessage"] = ex.Message;
+            }
+            return RedirectToAction("Copies", new { id = bookId });
+        }
+
+        [HttpPost]
         public async Task<IActionResult> DeleteCopy(int bookCopyId, int bookId)
         {
             try

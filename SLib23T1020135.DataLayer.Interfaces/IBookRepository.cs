@@ -41,6 +41,14 @@ namespace SLib23T1020135.DataLayer.Interfaces
         Task<int> AddCopyAsync(BookCopy entity);
         Task<int> AddCopiesBatchAsync(IEnumerable<BookCopy> entities);
         Task<bool> UpdateCopyAsync(BookCopy entity);
+        Task<int> UpdateCopiesBatchAsync(
+            IEnumerable<int> copyIds,
+            bool updateLocation,
+            int? locationId,
+            string? copyCondition,
+            string? copyStatus,
+            bool updateNotes,
+            string? notes);
         Task<bool> DeleteCopyAsync(int bookCopyId);
     }
 }

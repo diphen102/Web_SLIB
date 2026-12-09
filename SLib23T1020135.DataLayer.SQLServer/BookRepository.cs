@@ -374,6 +374,54 @@ namespace SLib23T1020135.DataLayer.SQLServer
             return rows > 0;
         }
 
+        public async Task<int> UpdateCopiesBatchAsync(
+            IEnumerable<int> copyIds,
+            bool updateLocation,
+            int? locationId,
+            string? copyCondition,
+            string? copyStatus,
+            bool updateNotes,
+            string? notes)
+        {
+            var ids = copyIds.Distinct().ToList();
+            if (ids.Count == 0) return 0;
+
+            var setClauses = new List<string>();
+            var parameters = new DynamicParameters();
+            parameters.Add("CopyIds", ids);
+
+            if (updateLocation)
+            {
+                setClauses.Add("LocationId = @LocationId");
+                parameters.Add("LocationId", locationId);
+            }
+            if (!string.IsNullOrWhiteSpace(copyCondition))
+            {
+                setClauses.Add("CopyCondition = @CopyCondition");
+                parameters.Add("CopyCondition", copyCondition);
+            }
+            if (!string.IsNullOrWhiteSpace(copyStatus))
+            {
+                setClauses.Add("CopyStatus = @CopyStatus");
+                parameters.Add("CopyStatus", copyStatus);
+            }
+            if (updateNotes)
+            {
+                setClauses.Add("Notes = @Notes");
+                parameters.Add("Notes", notes);
+            }
+
+            if (setClauses.Count == 0) return 0;
+
+            string sql = $@"
+                UPDATE BookCopies
+                SET {string.Join(", ", setClauses)}
+                WHERE BookCopyId IN @CopyIds";
+
+            using var connection = _dbHelper.GetConnection();
+            return await connection.ExecuteAsync(sql, parameters);
+        }
+
         public async Task<bool> DeleteCopyAsync(int bookCopyId)
         {
             using var connection = _dbHelper.GetConnection();
