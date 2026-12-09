@@ -1,0 +1,108 @@
+﻿@model Book
+
+@{
+    var publishers = ViewBag.Publishers as IEnumerable<Publisher>;
+    var languages = ViewBag.Languages as IEnumerable<Language>;
+}
+
+<div class="app-content">
+    <div class="container-fluid">
+        <div class="row justify-content-center">
+            <div class="col-md-9 col-lg-7">
+
+                <div class="card card-outline card-success shadow-sm border-0">
+                    <div class="card-header bg-white py-3">
+                        <h5 class="mb-0 text-success"><i class="bi bi-journal-plus me-2"></i>@ViewBag.Title</h5>
+                    </div>
+
+                    <form asp-action="Create" method="post">
+                        <div class="card-body">
+                            <div asp-validation-summary="ModelOnly" class="text-danger mb-3 fw-bold"></div>
+
+                            <!-- Mã ISBN + nút tra cứu -->
+                            <div class="mb-3">
+                                <label asp-for="ISBN" class="form-label fw-bold">Mã ISBN</label>
+                                <div class="input-group">
+                                    <input asp-for="ISBN" class="form-control" placeholder="Nhập ISBN-10 hoặc ISBN-13 rồi bấm tra cứu..." />
+                                    <button type="button" id="btnLookupIsbn" class="btn btn-outline-primary">
+                                        <i class="bi bi-search me-1"></i> Kiểm tra & Lấy thông tin
+                                    </button>
+                                </div>
+                                <div id="isbnLookupStatus" class="small mt-1"></div>
+                            </div>
+
+                            <!-- Tên sách (bắt buộc) -->
+                            <div class="mb-3">
+                                <label asp-for="Title" class="form-label fw-bold">Tên sách <span class="text-danger">*</span></label>
+                                <input asp-for="Title" class="form-control" placeholder="Nhập tên sách..." autofocus required />
+                                <span asp-validation-for="Title" class="text-danger small"></span>
+                            </div>
+
+                            <!-- Nhà xuất bản & Ngôn ngữ (không bắt buộc) -->
+                            <div class="row mb-3">
+                                <div class="col-md-6 mb-3 mb-md-0">
+                                    <label asp-for="PublisherId" class="form-label fw-bold">Nhà xuất bản</label>
+                                    <select asp-for="PublisherId" class="form-select">
+                                        <option value="">-- Không chọn --</option>
+                                        @if (publishers != null)
+                                        {
+                                            foreach (var p in publishers)
+                                            {
+                                                <option value="@p.PublisherId">@p.PublisherName</option>
+                                            }
+                                        }
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <label asp-for="LanguageId" class="form-label fw-bold">Ngôn ngữ</label>
+                                    <select asp-for="LanguageId" class="form-select">
+                                        <option value="">-- Không chọn --</option>
+                                        @if (languages != null)
+                                        {
+                                            foreach (var l in languages)
+                                            {
+                                                <option value="@l.LanguageId">@l.LanguageName</option>
+                                            }
+                                        }
+                                    </select>
+                                </div>
+                            </div>
+
+                            <!-- Năm xuất bản & Số trang -->
+                            <div class="row mb-2">
+                                <div class="col-md-6 mb-3 mb-md-0">
+                                    <label asp-for="PublicationYear" class="form-label fw-bold">Năm xuất bản</label>
+                                    <input asp-for="PublicationYear" type="number" min="1000" max="9999" class="form-control" placeholder="VD: 2025" />
+                                    <span asp-validation-for="PublicationYear" class="text-danger small"></span>
+                                </div>
+                                <div class="col-md-6">
+                                    <label asp-for="PageCount" class="form-label fw-bold">Số trang</label>
+                                    <input asp-for="PageCount" type="number" min="1" class="form-control" placeholder="VD: 250" />
+                                    <span asp-validation-for="PageCount" class="text-danger small"></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="card-footer bg-white border-top py-3">
+                            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                                <a asp-action="Index" class="btn btn-secondary">
+                                    <i class="bi bi-arrow-left me-1"></i> Quay lại danh sách
+                                </a>
+                                <div class="d-flex gap-2">
+                                    <button type="submit" name="saveAction" value="new" class="btn btn-outline-primary">
+                                        <i class="bi bi-plus-circle me-1"></i> Lưu và nhập sách mới
+                                    </button>
+                                    <button type="submit" name="saveAction" value="edit" class="btn btn-primary">
+                                        <i class="bi bi-arrow-right-circle me-1"></i> Lưu và tiếp tục cập nhật
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>
+<script src="~/js/book-isbn.js"></script>

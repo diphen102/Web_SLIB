@@ -1,0 +1,196 @@
+﻿@{
+    ViewData["Title"] = "Trang chủ - Hệ thống Quản lý Thư viện";
+}
+
+<div class="container-fluid mt-4">
+    <!-- Banner Chào mừng -->
+    <div class="p-4 p-md-5 mb-4 rounded-3 bg-primary text-white shadow-sm position-relative overflow-hidden">
+        <div class="row align-items-center position-relative z-1">
+            <div class="col-lg-8">
+                <h1 class="display-6 fw-bold mb-2">Hệ thống Quản lý Thư viện SLib23T1020135</h1>
+                <p class="lead mb-3">Chào mừng bạn đến với bảng điều khiển trung tâm. Chọn các phân hệ bên dưới để quản lý dữ liệu danh mục, độc giả, đầu sách và phiếu mượn.</p>
+                <a href="#quick-access" class="btn btn-light btn-lg fw-semibold text-primary shadow-sm">
+                    <i class="bi bi-rocket-takeoff-fill me-2"></i>Khám phá danh mục
+                </a>
+            </div>
+            <div class="col-lg-4 d-none d-lg-block text-center">
+                <i class="bi bi-book-half display-1 text-white-50"></i>
+            </div>
+        </div>
+    </div>
+
+    <!-- Khu vực Lối tắt Quản lý (Quick Access) -->
+    <h4 class="mb-3 fw-bold text-secondary" id="quick-access">
+        <i class="bi bi-grid-fill me-2 text-primary"></i>Phân hệ Danh mục & Dữ liệu
+    </h4>
+
+    <div class="row g-3 mb-4">
+        <!-- 1. Tác giả -->
+        <div class="col-md-4 col-lg-3">
+            <div class="card h-100 shadow-sm border-0 border-start border-4 border-primary hover-shadow transition">
+                <div class="card-body">
+                    <div class="d-flex align-items-center mb-3">
+                        <div class="p-3 bg-primary bg-opacity-10 text-primary rounded-circle me-3">
+                            <i class="bi bi-person-lines-fill fs-3"></i>
+                        </div>
+                        <div>
+                            <h5 class="card-title mb-0 fw-bold">Tác giả</h5>
+                            <small class="text-muted">Author Management</small>
+                        </div>
+                    </div>
+                    <p class="card-text text-muted small">Quản lý tiểu sử, ngày sinh, ngày mất và thông tin các tác giả.</p>
+                    <a asp-controller="Author" asp-action="Index" class="btn btn-outline-primary btn-sm w-100 fw-semibold">
+                        Quản lý <i class="bi bi-arrow-right ms-1"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. Nhà xuất bản -->
+        <div class="col-md-4 col-lg-3">
+            <div class="card h-100 shadow-sm border-0 border-start border-4 border-success hover-shadow transition">
+                <div class="card-body">
+                    <div class="d-flex align-items-center mb-3">
+                        <div class="p-3 bg-success bg-opacity-10 text-success rounded-circle me-3">
+                            <i class="bi bi-building fs-3"></i>
+                        </div>
+                        <div>
+                            <h5 class="card-title mb-0 fw-bold">Nhà xuất bản</h5>
+                            <small class="text-muted">Publisher</small>
+                        </div>
+                    </div>
+                    <p class="card-text text-muted small">Quản lý danh sách các NXB, thông tin địa chỉ, email và SĐT.</p>
+                    <a asp-controller="Publisher" asp-action="Index" class="btn btn-outline-success btn-sm w-100 fw-semibold">
+                        Quản lý <i class="bi bi-arrow-right ms-1"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. Thể loại -->
+        <div class="col-md-4 col-lg-3">
+            <div class="card h-100 shadow-sm border-0 border-start border-4 border-info hover-shadow transition">
+                <div class="card-body">
+                    <div class="d-flex align-items-center mb-3">
+                        <div class="p-3 bg-info bg-opacity-10 text-info rounded-circle me-3">
+                            <i class="bi bi-tags-fill fs-3"></i>
+                        </div>
+                        <div>
+                            <h5 class="card-title mb-0 fw-bold">Thể loại</h5>
+                            <small class="text-muted">Category</small>
+                        </div>
+                    </div>
+                    <p class="card-text text-muted small">Phân loại các chủ đề sách: Giáo trình, Công nghệ, Văn học...</p>
+                    <a asp-controller="Category" asp-action="Index" class="btn btn-outline-info btn-sm w-100 fw-semibold">
+                        Quản lý <i class="bi bi-arrow-right ms-1"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- 4. Vị trí / Kệ sách -->
+        <div class="col-md-4 col-lg-3">
+            <div class="card h-100 shadow-sm border-0 border-start border-4 border-warning hover-shadow transition">
+                <div class="card-body">
+                    <div class="d-flex align-items-center mb-3">
+                        <div class="p-3 bg-warning bg-opacity-10 text-warning rounded-circle me-3">
+                            <i class="bi bi-geo-alt-fill fs-3"></i>
+                        </div>
+                        <div>
+                            <h5 class="card-title mb-0 fw-bold">Vị trí / Kệ sách</h5>
+                            <small class="text-muted">Location</small>
+                        </div>
+                    </div>
+                    <p class="card-text text-muted small">Quản lý sơ đồ vị trí lưu trữ, phòng đọc, tầng và dãy kệ sách.</p>
+                    <a asp-controller="Location" asp-action="Index" class="btn btn-outline-warning btn-sm w-100 fw-semibold">
+                        Quản lý <i class="bi bi-arrow-right ms-1"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- 5. Ngôn ngữ -->
+        <div class="col-md-4 col-lg-3">
+            <div class="card h-100 shadow-sm border-0 border-start border-4 border-danger hover-shadow transition">
+                <div class="card-body">
+                    <div class="d-flex align-items-center mb-3">
+                        <div class="p-3 bg-danger bg-opacity-10 text-danger rounded-circle me-3">
+                            <i class="bi bi-translate fs-3"></i>
+                        </div>
+                        <div>
+                            <h5 class="card-title mb-0 fw-bold">Ngôn ngữ</h5>
+                            <small class="text-muted">Language</small>
+                        </div>
+                    </div>
+                    <p class="card-text text-muted small">Danh mục ngôn ngữ phát hành sách (Tiếng Việt, Tiếng Anh...)</p>
+                    <a asp-controller="Language" asp-action="Index" class="btn btn-outline-danger btn-sm w-100 fw-semibold">
+                        Quản lý <i class="bi bi-arrow-right ms-1"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- 6. Loại độc giả -->
+        <div class="col-md-4 col-lg-3">
+            <div class="card h-100 shadow-sm border-0 border-start border-4 border-secondary hover-shadow transition">
+                <div class="card-body">
+                    <div class="d-flex align-items-center mb-3">
+                        <div class="p-3 bg-secondary bg-opacity-10 text-secondary rounded-circle me-3">
+                            <i class="bi bi-card-heading fs-3"></i>
+                        </div>
+                        <div>
+                            <h5 class="card-title mb-0 fw-bold">Loại độc giả</h5>
+                            <small class="text-muted">Member Type</small>
+                        </div>
+                    </div>
+                    <p class="card-text text-muted small">Phân hạng độc giả: Sinh viên, Giảng viên, Độc giả ngoài...</p>
+                    <a asp-controller="MemberType" asp-action="Index" class="btn btn-outline-secondary btn-sm w-100 fw-semibold">
+                        Quản lý <i class="bi bi-arrow-right ms-1"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- 7. Độc giả -->
+        <div class="col-md-4 col-lg-3">
+            <div class="card h-100 shadow-sm border-0 border-start border-4 border-dark hover-shadow transition">
+                <div class="card-body">
+                    <div class="d-flex align-items-center mb-3">
+                        <div class="p-3 bg-dark bg-opacity-10 text-dark rounded-circle me-3">
+                            <i class="bi bi-people-fill fs-3"></i>
+                        </div>
+                        <div>
+                            <h5 class="card-title mb-0 fw-bold">Độc giả</h5>
+                            <small class="text-muted">Member</small>
+                        </div>
+                    </div>
+                    <p class="card-text text-muted small">Quản lý hồ sơ độc giả, ngày cấp, hạn thẻ và trạng thái tài khoản.</p>
+                    <a asp-controller="Member" asp-action="Index" class="btn btn-outline-dark btn-sm w-100 fw-semibold">
+                        Quản lý <i class="bi bi-arrow-right ms-1"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- 8. Nhân viên -->
+        <div class="col-md-4 col-lg-3">
+            <div class="card h-100 shadow-sm border-0 border-start border-4 border-primary hover-shadow transition">
+                <div class="card-body">
+                    <div class="d-flex align-items-center mb-3">
+                        <div class="p-3 bg-primary bg-opacity-10 text-primary rounded-circle me-3">
+                            <i class="bi bi-person-badge-fill fs-3"></i>
+                        </div>
+                        <div>
+                            <h5 class="card-title mb-0 fw-bold">Nhân viên</h5>
+                            <small class="text-muted">Employee</small>
+                        </div>
+                    </div>
+                    <p class="card-text text-muted small">Quản lý đội ngũ thủ thư và nhân viên vận hành hệ thống.</p>
+                    <a asp-controller="Employee" asp-action="Index" class="btn btn-outline-primary btn-sm w-100 fw-semibold">
+                        Quản lý <i class="bi bi-arrow-right ms-1"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

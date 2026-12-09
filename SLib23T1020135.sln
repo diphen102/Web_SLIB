@@ -1,0 +1,60 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.8.34511.84
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Applications", "Applications", "{2B230EFF-4048-432F-8DF4-DF40913D6425}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Libraries", "Libraries", "{BC6E1D85-2F9B-46AA-8CDA-19048111098B}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SLib23T1020135.WebApp", "SLib23T1020135.WebApp\SLib23T1020135.WebApp.csproj", "{224910ED-7906-4B22-AE10-52C37AE093D4}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SLib23T1020135.Models", "SLib23T1020135.Models\SLib23T1020135.Models.csproj", "{83BB8C41-9F87-4FE0-8827-6F8786517EE8}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SLib23T1020135.DataLayer.Interfaces", "SLib23T1020135.DataLayer.Interfaces\SLib23T1020135.DataLayer.Interfaces.csproj", "{152EB58D-3F31-46FA-AEBA-0EC2CBF0F1D5}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SLib23T1020135.BusinessLayer", "SLib23T1020135.BusinessLayer\SLib23T1020135.BusinessLayer.csproj", "{0CD7B0CA-7303-4618-AD27-8EA253C50574}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SLib23T1020135.DataLayer.SQLServer", "SLib23T1020135.DataLayer.SQLServer\SLib23T1020135.DataLayer.SQLServer.csproj", "{2947445F-3E42-4B2A-915A-25FCAEC8E675}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{224910ED-7906-4B22-AE10-52C37AE093D4}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{224910ED-7906-4B22-AE10-52C37AE093D4}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{224910ED-7906-4B22-AE10-52C37AE093D4}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{224910ED-7906-4B22-AE10-52C37AE093D4}.Release|Any CPU.Build.0 = Release|Any CPU
+		{83BB8C41-9F87-4FE0-8827-6F8786517EE8}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{83BB8C41-9F87-4FE0-8827-6F8786517EE8}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{83BB8C41-9F87-4FE0-8827-6F8786517EE8}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{83BB8C41-9F87-4FE0-8827-6F8786517EE8}.Release|Any CPU.Build.0 = Release|Any CPU
+		{152EB58D-3F31-46FA-AEBA-0EC2CBF0F1D5}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{152EB58D-3F31-46FA-AEBA-0EC2CBF0F1D5}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{152EB58D-3F31-46FA-AEBA-0EC2CBF0F1D5}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{152EB58D-3F31-46FA-AEBA-0EC2CBF0F1D5}.Release|Any CPU.Build.0 = Release|Any CPU
+		{0CD7B0CA-7303-4618-AD27-8EA253C50574}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{0CD7B0CA-7303-4618-AD27-8EA253C50574}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{0CD7B0CA-7303-4618-AD27-8EA253C50574}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{0CD7B0CA-7303-4618-AD27-8EA253C50574}.Release|Any CPU.Build.0 = Release|Any CPU
+		{2947445F-3E42-4B2A-915A-25FCAEC8E675}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{2947445F-3E42-4B2A-915A-25FCAEC8E675}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{2947445F-3E42-4B2A-915A-25FCAEC8E675}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{2947445F-3E42-4B2A-915A-25FCAEC8E675}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{224910ED-7906-4B22-AE10-52C37AE093D4} = {2B230EFF-4048-432F-8DF4-DF40913D6425}
+		{83BB8C41-9F87-4FE0-8827-6F8786517EE8} = {BC6E1D85-2F9B-46AA-8CDA-19048111098B}
+		{152EB58D-3F31-46FA-AEBA-0EC2CBF0F1D5} = {BC6E1D85-2F9B-46AA-8CDA-19048111098B}
+		{0CD7B0CA-7303-4618-AD27-8EA253C50574} = {BC6E1D85-2F9B-46AA-8CDA-19048111098B}
+		{2947445F-3E42-4B2A-915A-25FCAEC8E675} = {BC6E1D85-2F9B-46AA-8CDA-19048111098B}
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {0E055A54-38A5-49EF-92C3-3771AD4DA79E}
+	EndGlobalSection
+EndGlobal

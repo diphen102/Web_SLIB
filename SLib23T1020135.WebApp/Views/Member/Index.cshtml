@@ -1,0 +1,207 @@
+﻿@model IEnumerable<SLib23T1020135.Models.DTOs.MemberDTO>
+
+@{
+    ViewBag.Title = "Quản lý Độc giả";
+    int page = ViewBag.Page ?? 1;
+    int pageSize = ViewBag.PageSize ?? 10;
+    int totalCount = ViewBag.TotalCount ?? 0;
+    int pageCount = ViewBag.PageCount ?? 1;
+    string searchValue = ViewBag.SearchValue ?? "";
+    int memberTypeId = ViewBag.MemberTypeId ?? 0;
+    string memberStatus = ViewBag.MemberStatus ?? "";
+    var memberTypes = ViewBag.MemberTypes as IEnumerable<MemberType>;
+    int stt = (page - 1) * pageSize + 1;
+}
+
+<!-- KHỐI 1: TÌM KIẾM, LỌC & THÊM MỚI -->
+<div class="card shadow-sm mb-4 border-0">
+    <div class="card-body p-3">
+        <form action="~/Member/Index" method="get">
+            <div class="row g-2 align-items-center">
+                <!-- Lọc theo loại độc giả -->
+                <div class="col-md-3 col-lg-2">
+                    <select name="memberTypeId" class="form-select">
+                        <option value="0">-- Loại độc giả --</option>
+                        @if (memberTypes != null)
+                        {
+                            foreach (var mt in memberTypes)
+                            {
+                                if (mt.MemberTypeId == memberTypeId)
+                                {
+                                    <option value="@mt.MemberTypeId" selected>@mt.TypeName</option>
+                                }
+                                else
+                                {
+                                    <option value="@mt.MemberTypeId">@mt.TypeName</option>
+                                }
+                            }
+                        }
+                    </select>
+                </div>
+
+                <!-- Lọc theo trạng thái -->
+                <div class="col-md-3 col-lg-2">
+                    <select name="memberStatus" class="form-select">
+                        <option value="">-- Trạng thái --</option>
+                        <option value="Active" selected="@(memberStatus == "Active")">Đang hoạt động</option>
+                        <option value="Suspended" selected="@(memberStatus == "Suspended")">Tạm khóa</option>
+                        <option value="Expired" selected="@(memberStatus == "Expired")">Hết hạn thẻ</option>
+                        <option value="Closed" selected="@(memberStatus == "Closed")">Đã đóng thẻ</option>
+                    </select>
+                </div>
+
+                <!-- Tìm kiếm tương đối theo tên -->
+                <div class="col-md-6 col-lg-5">
+                    <div class="input-group">
+                        <input type="text" name="searchValue" class="form-control" placeholder="Nhập họ tên bạn đọc cần tìm..." value="@searchValue" />
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-search me-1"></i> Tìm kiếm
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Nút bổ sung -->
+                <div class="col-md-12 col-lg-3 text-lg-end">
+                    <a href="~/Member/Create" class="btn btn-success w-100 w-lg-auto">
+                        <i class="bi bi-plus-lg me-1"></i> Bổ sung Độc giả
+                    </a>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- KHỐI 2: BẢNG DANH SÁCH ĐỘC GIẢ & PHÂN TRANG -->
+<div class="card card-outline card-primary shadow-sm">
+    <div class="card-header bg-white py-2 d-flex justify-content-between align-items-center">
+        <span class="text-muted small">
+            Có tất cả <strong>@totalCount</strong> độc giả (Trang <strong>@(page)</strong> / <strong>@pageCount</strong>)
+        </span>
+    </div>
+
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-bordered table-striped table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th class="text-center" style="width: 50px;">STT</th>
+                        <th class="text-center" style="width: 115px;">Mã thẻ</th>
+                        <th style="width: 190px;">Họ và tên</th>
+                        <th style="width: 130px;">Loại độc giả</th>
+                        <th>Đơn vị / Khoa / Lớp</th>
+                        <th class="text-center" style="width: 115px;">Điện thoại</th>
+                        <th class="text-center" style="width: 110px;">Ngày hết hạn</th>
+                        <th class="text-center" style="width: 135px;">Trạng thái thẻ</th>
+                        <th class="text-center" style="width: 170px;">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (!Model.Any())
+                    {
+                        <tr>
+                            <td colspan="9" class="text-center text-muted py-4">Không tìm thấy dữ liệu độc giả phù hợp.</td>
+                        </tr>
+                    }
+                    else
+                    {
+                        foreach (var item in Model)
+                        {
+                            <tr>
+                                <td class="text-center fw-semibold text-muted">@(stt++)</td>
+                                <td class="text-center fw-semibold">@item.MemberCode</td>
+                                <td class="fw-bold text-primary">@item.FullName</td>
+                                <td>@item.TypeName</td>
+                                <td>@item.Organization</td>
+                                <td class="text-center">@item.Phone</td>
+                                <td class="text-center">@item.ExpiredAt?.ToString("dd/MM/yyyy")</td>
+                                <td class="text-center">
+                                    @switch (item.MemberStatus)
+                                    {
+                                        case "Active":
+                                            <span class="badge bg-success">Đang hoạt động</span>
+                                            break;
+                                        case "Suspended":
+                                            <span class="badge bg-warning text-dark">Tạm khóa</span>
+                                            break;
+                                        case "Expired":
+                                            <span class="badge bg-danger">Hết hạn thẻ</span>
+                                            break;
+                                        case "Closed":
+                                            <span class="badge bg-secondary">Đã đóng thẻ</span>
+                                            break;
+                                        default:
+                                            <span class="badge bg-secondary">@item.MemberStatus</span>
+                                            break;
+                                    }
+                                </td>
+                                <td class="text-center">
+                                    <div class="d-inline-flex gap-1">
+                                        <!-- Sửa thông tin -->
+                                        <a href="~/Member/Edit/@item.MemberId" class="btn btn-sm btn-outline-warning" title="Cập nhật thông tin">
+                                            <i class="bi bi-pencil-square"></i>
+                                        </a>
+
+                                        <!-- Gia hạn thẻ -->
+                                        <a href="~/Member/Renew/@item.MemberId" class="btn btn-sm btn-outline-info" title="Gia hạn thẻ">
+                                            <i class="bi bi-calendar-plus"></i>
+                                        </a>
+
+                                        <!-- Khóa / Mở khóa -->
+                                        @if (item.MemberStatus == "Active" || item.MemberStatus == "Suspended")
+                                        {
+                                            <form action="~/Member/ToggleLock" method="post" class="d-inline">
+                                                <input type="hidden" name="id" value="@item.MemberId" />
+                                                @if (item.MemberStatus == "Active")
+                                                {
+                                                    <button type="submit" class="btn btn-sm btn-outline-secondary" title="Khóa thẻ" onclick="return confirm('Khóa thẻ bạn đọc @item.FullName?');">
+                                                        <i class="bi bi-lock-fill"></i>
+                                                    </button>
+                                                }
+                                                else
+                                                {
+                                                    <button type="submit" class="btn btn-sm btn-outline-success" title="Mở khóa thẻ" onclick="return confirm('Mở khóa thẻ bạn đọc @item.FullName?');">
+                                                        <i class="bi bi-unlock-fill"></i>
+                                                    </button>
+                                                }
+                                            </form>
+                                        }
+
+                                        <!-- Xóa -->
+                                        <a href="~/Member/Delete/@item.MemberId" class="btn btn-sm btn-outline-danger" title="Xóa">
+                                            <i class="bi bi-trash"></i>
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- PHÂN TRANG -->
+    @if (pageCount > 1)
+    {
+        <div class="card-footer bg-white py-3">
+            <nav aria-label="Page navigation">
+                <ul class="pagination justify-content-center mb-0">
+                    <li class="page-item @(page <= 1 ? "disabled" : "")">
+                        <a class="page-link" href="~/Member/Index?page=@(page - 1)&pageSize=@pageSize&searchValue=@searchValue&memberTypeId=@memberTypeId&memberStatus=@memberStatus">Trước</a>
+                    </li>
+
+                    @for (int p = 1; p <= pageCount; p++)
+                    {
+                        <li class="page-item @(p == page ? "active" : "")">
+                            <a class="page-link" href="~/Member/Index?page=@p&pageSize=@pageSize&searchValue=@searchValue&memberTypeId=@memberTypeId&memberStatus=@memberStatus">@p</a>
+                        </li>
+                    }
+
+                    <li class="page-item @(page >= pageCount ? "disabled" : "")">
+                        <a class="page-link" href="~/Member/Index?page=@(page + 1)&pageSize=@pageSize&searchValue=@searchValue&memberTypeId=@memberTypeId&memberStatus=@memberStatus">Sau</a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+    }
+</div>

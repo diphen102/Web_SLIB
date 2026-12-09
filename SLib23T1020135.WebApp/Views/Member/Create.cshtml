@@ -1,0 +1,160 @@
+﻿@model Member
+
+@{
+    var memberTypes = ViewBag.MemberTypes as IEnumerable<MemberType>;
+}
+<!-- Main content -->
+<div class="app-content">
+    <div class="container-fluid">
+
+        <!-- Căn giữa form trên màn hình lớn để nhìn đẹp hơn -->
+        <div class="row justify-content-center">
+            <div class="col-md-10 col-lg-8">
+
+                <div class="card card-outline card-primary shadow-sm border-0">
+                    <div class="card-header bg-white py-3">
+                        <h5 class="mb-0"><i class="bi bi-person-lines-fill text-primary me-2"></i>@ViewBag.Title</h5>
+                    </div>
+
+                    <!-- Bắt đầu Form -->
+                    <form asp-action="SaveData" method="post">
+                        <input type="hidden" asp-for="MemberId" />
+                        <div class="card-body">
+                            <!-- Vùng hiển thị lỗi Validation tổng thể -->
+                            <div asp-validation-summary="ModelOnly" class="text-danger mb-3 fw-bold"></div>
+
+                            <!-- Mã thẻ & Loại bạn đọc -->
+                            <div class="row mb-3">
+                                <div class="col-md-6 mb-3 mb-md-0">
+                                    <label asp-for="MemberCode" class="form-label fw-bold">Mã thẻ bạn đọc <span class="text-danger">*</span></label>
+                                    <input asp-for="MemberCode" class="form-control" placeholder="VD: 23T1020135..." autofocus required />
+                                    <span asp-validation-for="MemberCode" class="text-danger small"></span>
+                                </div>
+                                <div class="col-md-6">
+                                    <label asp-for="MemberTypeId" class="form-label fw-bold">Loại bạn đọc <span class="text-danger">*</span></label>
+                                    <select asp-for="MemberTypeId" class="form-select" required>
+                                        <option value="">-- Chọn loại bạn đọc --</option>
+                                        @if (memberTypes != null)
+                                        {
+                                            foreach (var mt in memberTypes)
+                                            {
+                                                <option value="@mt.MemberTypeId">@mt.TypeName</option>
+                                            }
+                                        }
+                                    </select>
+                                    <span asp-validation-for="MemberTypeId" class="text-danger small"></span>
+                                </div>
+                            </div>
+
+                            <!-- Họ và tên -->
+                            <div class="row mb-3">
+                                <div class="col-12">
+                                    <label asp-for="FullName" class="form-label fw-bold">Họ và tên <span class="text-danger">*</span></label>
+                                    <input asp-for="FullName" class="form-control" placeholder="Nhập họ và tên bạn đọc..." required />
+                                    <span asp-validation-for="FullName" class="text-danger small"></span>
+                                </div>
+                            </div>
+
+                            <!-- Ngày sinh & Giới tính -->
+                            <div class="row mb-3">
+                                <div class="col-md-6 mb-3 mb-md-0">
+                                    <label asp-for="DateOfBirth" class="form-label fw-bold">Ngày sinh</label>
+                                    <input asp-for="DateOfBirth" type="date" class="form-control" />
+                                    <span asp-validation-for="DateOfBirth" class="text-danger small"></span>
+                                </div>
+                                <div class="col-md-6">
+                                    <label asp-for="Gender" class="form-label fw-bold">Giới tính</label>
+                                    <select asp-for="Gender" class="form-select">
+                                        <option value="">-- Chọn giới tính --</option>
+                                        <option value="Male">Nam (Male)</option>
+                                        <option value="Female">Nữ (Female)</option>
+                                        <option value="Other">Khác (Other)</option>
+                                    </select>
+                                    <span asp-validation-for="Gender" class="text-danger small"></span>
+                                </div>
+                            </div>
+
+                            <!-- Email & Số điện thoại -->
+                            <div class="row mb-3">
+                                <div class="col-md-6 mb-3 mb-md-0">
+                                    <label asp-for="Email" class="form-label fw-bold">Email</label>
+                                    <input asp-for="Email" type="email" class="form-control" placeholder="example@domain.com" />
+                                    <span asp-validation-for="Email" class="text-danger small"></span>
+                                </div>
+                                <div class="col-md-6">
+                                    <label asp-for="Phone" class="form-label fw-bold">Số điện thoại</label>
+                                    <input asp-for="Phone" class="form-control" placeholder="Nhập số điện thoại..." />
+                                    <span asp-validation-for="Phone" class="text-danger small"></span>
+                                </div>
+                            </div>
+
+                            <!-- Đơn vị / Khoa / Lớp -->
+                            <div class="row mb-3">
+                                <div class="col-12">
+                                    <label asp-for="Organization" class="form-label fw-bold">Đơn vị / Khoa / Lớp</label>
+                                    <input asp-for="Organization" class="form-control" placeholder="VD: Khoa CNTT - Lớp CNTT K47H..." />
+                                    <span asp-validation-for="Organization" class="text-danger small"></span>
+                                </div>
+                            </div>
+
+                            <!-- Địa chỉ -->
+                            <div class="row mb-3">
+                                <div class="col-12">
+                                    <label asp-for="Address" class="form-label fw-bold">Địa chỉ liên hệ</label>
+                                    <input asp-for="Address" class="form-control" placeholder="Nhập địa chỉ..." />
+                                    <span asp-validation-for="Address" class="text-danger small"></span>
+                                </div>
+                            </div>
+
+                            <!-- Ngày đăng ký, Ngày hết hạn & Trạng thái thẻ -->
+                            <div class="row mb-3">
+                                <div class="col-md-4 mb-3 mb-md-0">
+                                    <label asp-for="RegisteredAt" class="form-label fw-bold">Ngày đăng ký thẻ <span class="text-danger">*</span></label>
+                                    <input asp-for="RegisteredAt" type="date" class="form-control" required />
+                                    <span asp-validation-for="RegisteredAt" class="text-danger small"></span>
+                                </div>
+                                <div class="col-md-4 mb-3 mb-md-0">
+                                    <label asp-for="ExpiredAt" class="form-label fw-bold">Ngày hết hạn thẻ</label>
+                                    <input asp-for="ExpiredAt" type="date" class="form-control" />
+                                    <span asp-validation-for="ExpiredAt" class="text-danger small"></span>
+                                </div>
+                                <div class="col-md-4">
+                                    <label asp-for="MemberStatus" class="form-label fw-bold">Trạng thái thẻ <span class="text-danger">*</span></label>
+                                    <select asp-for="MemberStatus" class="form-select" required>
+                                        <option value="Active">Đang hoạt động (Active)</option>
+                                        <option value="Suspended">Tạm khóa (Suspended)</option>
+                                        <option value="Expired">Hết hạn thẻ (Expired)</option>
+                                        <option value="Closed">Đã đóng thẻ (Closed)</option>
+                                    </select>
+                                    <span asp-validation-for="MemberStatus" class="text-danger small"></span>
+                                </div>
+                            </div>
+
+                            <!-- Ghi chú -->
+                            <div class="row mb-2">
+                                <div class="col-12">
+                                    <label asp-for="Notes" class="form-label fw-bold">Ghi chú</label>
+                                    <textarea asp-for="Notes" class="form-control" rows="3" placeholder="Nhập ghi chú thêm về bạn đọc (nếu có)..."></textarea>
+                                    <span asp-validation-for="Notes" class="text-danger small"></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Footer của Form (Chứa nút bấm) -->
+                        <div class="card-footer text-end bg-white border-top py-3">
+                            <a asp-action="Index" class="btn btn-secondary me-2">
+                                <i class="bi bi-x-circle me-1"></i> Bỏ qua
+                            </a>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-floppy me-1"></i> Lưu thông tin
+                            </button>
+                        </div>
+                    </form>
+                    <!-- Kết thúc Form -->
+
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>

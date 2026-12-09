@@ -1,0 +1,195 @@
+﻿@model IEnumerable<SLib23T1020135.Models.DTOs.BookDTO>
+
+@{
+    ViewBag.Title = "Quản lý Đầu sách";
+    int page = ViewBag.Page ?? 1;
+    int pageSize = ViewBag.PageSize ?? 10;
+    int totalCount = ViewBag.TotalCount ?? 0;
+    int pageCount = ViewBag.PageCount ?? 1;
+    string searchValue = ViewBag.SearchValue ?? "";
+    int publisherId = ViewBag.PublisherId ?? 0;
+    int languageId = ViewBag.LanguageId ?? 0;
+    int categoryId = ViewBag.CategoryId ?? 0;
+
+    var publishers = ViewBag.Publishers as IEnumerable<Publisher>;
+    var languages = ViewBag.Languages as IEnumerable<Language>;
+    var categories = ViewBag.Categories as IEnumerable<Category>;
+    int stt = (page - 1) * pageSize + 1;
+}
+
+<!-- KHỐI TÌM KIẾM & LỌC -->
+<div class="card shadow-sm mb-4 border-0">
+    <div class="card-body p-3">
+        <form action="~/Book/Index" method="get">
+            <div class="row g-2 align-items-center">
+                <div class="col-md-4 col-lg-2">
+                    <select name="publisherId" class="form-select">
+                        <option value="0">-- Nhà xuất bản --</option>
+                        @if (publishers != null)
+                        {
+                            foreach (var p in publishers)
+                            {
+                                <option value="@p.PublisherId" selected="@(p.PublisherId == publisherId)">@p.PublisherName</option>
+                            }
+                        }
+                    </select>
+                </div>
+
+                <div class="col-md-4 col-lg-2">
+                    <select name="categoryId" class="form-select">
+                        <option value="0">-- Phân loại --</option>
+                        @if (categories != null)
+                        {
+                            foreach (var c in categories)
+                            {
+                                <option value="@c.CategoryId" selected="@(c.CategoryId == categoryId)">@c.CategoryName</option>
+                            }
+                        }
+                    </select>
+                </div>
+
+                <div class="col-md-4 col-lg-2">
+                    <select name="languageId" class="form-select">
+                        <option value="0">-- Ngôn ngữ --</option>
+                        @if (languages != null)
+                        {
+                            foreach (var l in languages)
+                            {
+                                <option value="@l.LanguageId" selected="@(l.LanguageId == languageId)">@l.LanguageName</option>
+                            }
+                        }
+                    </select>
+                </div>
+
+                <div class="col-md-12 col-lg-6">
+                    <div class="input-group">
+                        <input type="text" name="searchValue" class="form-control" placeholder="Tìm theo nhan đề, nhan đề phụ hoặc tên tác giả..." value="@searchValue" />
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-search me-1"></i> Tìm kiếm
+                        </button>
+                        <a href="~/Book/Create" class="btn btn-success ms-2">
+                            <i class="bi bi-plus-lg me-1"></i> Bổ sung
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- BẢNG DANH SÁCH ĐẦU SÁCH -->
+<div class="card card-outline card-primary shadow-sm">
+    <div class="card-header bg-white py-2 d-flex justify-content-between align-items-center">
+        <span class="text-muted small">
+            Có tất cả <strong>@totalCount</strong> đầu sách (Trang <strong>@(page)</strong> / <strong>@pageCount</strong>)
+        </span>
+    </div>
+
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-bordered table-striped table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th class="text-center" style="width: 45px;">STT</th>
+                        <th style="width: 115px;">ISBN</th>
+                        <th>Tên sách (Nhan đề)</th>
+                        <th style="width: 150px;">Nhà xuất bản</th>
+                        <th style="width: 100px;">Ngôn ngữ</th>
+                        <th style="width: 170px;">Các tác giả</th>
+                        <th style="width: 150px;">Các phân loại</th>
+                        <th class="text-center" style="width: 90px;">Năm XB / Trang</th>
+                        <th class="text-center" style="width: 95px;">Bản sao</th>
+                        <th class="text-center" style="width: 135px;">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (!Model.Any())
+                    {
+                        <tr>
+                            <td colspan="10" class="text-center text-muted py-4">Không tìm thấy đầu sách phù hợp.</td>
+                        </tr>
+                    }
+                    else
+                    {
+                        foreach (var item in Model)
+                        {
+                            <tr>
+                                <td class="text-center text-muted">@(stt++)</td>
+                                <td class="small fw-semibold">@(string.IsNullOrEmpty(item.ISBN) ? "-" : item.ISBN)</td>
+                                <td>
+                                    <a href="~/Book/Copies/@item.BookId" class="fw-bold text-primary text-decoration-none" title="Xem danh sách bản sao vật lý">
+                                        @item.Title
+                                    </a>
+                                    @if (!string.IsNullOrEmpty(item.Subtitle))
+                                    {
+                                        <div class="small text-muted text-truncate" style="max-width: 260px;">@item.Subtitle</div>
+                                    }
+                                </td>
+                                <td class="small">@(string.IsNullOrEmpty(item.PublisherName) ? "-" : item.PublisherName)</td>
+                                <td class="small">@(string.IsNullOrEmpty(item.LanguageName) ? "-" : item.LanguageName)</td>
+                                <td class="small">@(string.IsNullOrEmpty(item.AuthorNames) ? "-" : item.AuthorNames)</td>
+                                <td class="small">@(string.IsNullOrEmpty(item.CategoryNames) ? "-" : item.CategoryNames)</td>
+                                <td class="text-center small">
+                                    @(item.PublicationYear?.ToString() ?? "-") / @(item.PageCount?.ToString() ?? "-")
+                                </td>
+                                <td class="text-center">
+                                    <a href="~/Book/Copies/@item.BookId" class="badge bg-info text-dark text-decoration-none" title="Quản lý bản sao vật lý">
+                                        @item.AvailableCopies / @item.TotalCopies
+                                    </a>
+                                </td>
+                                <td class="text-center">
+                                    <div class="d-inline-flex gap-1">
+                                        <!-- Sang màn hình Sách vật lý (BookCopy) -->
+                                        <a href="~/Book/Copies/@item.BookId" class="btn btn-sm btn-outline-success" title="Danh sách bản sao vật lý">
+                                            <i class="bi bi-upc-scan"></i>
+                                        </a>
+                                        <!-- Cập nhật thông tin đầu sách -->
+                                        <a href="~/Book/Edit/@item.BookId" class="btn btn-sm btn-outline-warning" title="Cập nhật đầu sách">
+                                            <i class="bi bi-pencil-square"></i>
+                                        </a>
+                                        <!-- Xóa mềm (IsActive = false) -->
+                                        @* <form action="~/Book/Delete" method="post" class="d-inline">
+                                            <input type="hidden" name="id" value="@item.BookId" />
+                                            <button type="submit" class="btn btn-sm btn-outline-danger" title="Xóa đầu sách" onclick="return confirm('Xác nhận xóa đầu sách \'@item.Title\'?');">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </form> *@
+                                        <form action="~/Book/Delete" method="post" class="d-inline" data-title="@item.Title"
+                                              onsubmit="return confirm('Xác nhận xóa đầu sách \'' + this.dataset.title + '\'?');">
+                                            <input type="hidden" name="id" value="@item.BookId" />
+                                            <button type="submit" class="btn btn-sm btn-outline-danger" title="Xóa đầu sách">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    @if (pageCount > 1)
+    {
+        <div class="card-footer bg-white py-3">
+            <nav>
+                <ul class="pagination justify-content-center mb-0">
+                    <li class="page-item @(page <= 1 ? "disabled" : "")">
+                        <a class="page-link" href="~/Book/Index?page=@(page - 1)&pageSize=@pageSize&searchValue=@searchValue&publisherId=@publisherId&languageId=@languageId&categoryId=@categoryId">Trước</a>
+                    </li>
+                    @for (int p = 1; p <= pageCount; p++)
+                    {
+                        <li class="page-item @(p == page ? "active" : "")">
+                            <a class="page-link" href="~/Book/Index?page=@p&pageSize=@pageSize&searchValue=@searchValue&publisherId=@publisherId&languageId=@languageId&categoryId=@categoryId">@p</a>
+                        </li>
+                    }
+                    <li class="page-item @(page >= pageCount ? "disabled" : "")">
+                        <a class="page-link" href="~/Book/Index?page=@(page + 1)&pageSize=@pageSize&searchValue=@searchValue&publisherId=@publisherId&languageId=@languageId&categoryId=@categoryId">Sau</a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+    }
+</div>

@@ -1,0 +1,101 @@
+﻿@model Publisher
+
+@{
+
+}
+
+<!-- Content Header (Page header) -->
+<div class="app-content-header">
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-sm-6">
+                <h3 class="mb-0">Xóa Nhà xuất bản</h3>
+            </div>
+            <div class="col-sm-6">
+                <ol class="breadcrumb float-sm-end">
+                    <li class="breadcrumb-item"><a href="~/Home/Index">Trang chủ</a></li>
+                    <li class="breadcrumb-item"><a href="~/Publisher/Index">Nhà xuất bản</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">Xóa</li>
+                </ol>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Main content -->
+<div class="app-content">
+    <div class="container-fluid">
+
+        <div class="row justify-content-center">
+            <div class="col-md-8 col-lg-6">
+
+                <div class="card card-outline card-danger shadow-sm border-0">
+                    <div class="card-header bg-white py-3">
+                        <h5 class="mb-0 text-danger">
+                            <i class="bi bi-exclamation-triangle-fill me-2"></i> Xác nhận xóa dữ liệu
+                        </h5>
+                    </div>
+
+                    <div class="card-body">
+                        <div class="alert alert-danger text-center mb-4">
+                            <h6 class="fw-bold mb-1"><i class="bi bi-x-octagon-fill me-1"></i> Cảnh báo!</h6>
+                            Bạn có chắc chắn muốn xóa nhà xuất bản này không?<br />
+                            Hành động này <strong>không thể hoàn tác</strong>.
+                        </div>
+
+                        <table class="table table-bordered align-middle">
+                            <tbody>
+                                <tr>
+                                    <th style="width: 35%;" class="bg-light text-end">Tên nhà xuất bản:</th>
+                                    <td class="fw-bold text-primary">@Model.PublisherName</td>
+                                </tr>
+                                <tr>
+                                    <th class="bg-light text-end">Địa chỉ:</th>
+                                    <td>@(string.IsNullOrEmpty(Model.Address) ? "Không có" : Model.Address)</td>
+                                </tr>
+                                <tr>
+                                    <th class="bg-light text-end">Điện thoại:</th>
+                                    <td>@(string.IsNullOrEmpty(Model.Phone) ? "Không có" : Model.Phone)</td>
+                                </tr>
+                                <tr>
+                                    <th class="bg-light text-end">Email:</th>
+                                    <td>@(string.IsNullOrEmpty(Model.Email) ? "Không có" : Model.Email)</td>
+                                </tr>
+                                <tr>
+                                    <th class="bg-light text-end">Trạng thái:</th>
+                                    <td>
+                                        @if (Model.IsActive)
+                                        {
+                                            <span class="badge bg-success">Đang hoạt động</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-secondary">Ngừng hoạt động</span>
+                                        }
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Footer chứa FORM xác nhận xóa -->
+                    <div class="card-footer text-end bg-white border-top py-3">
+                        <form action="~/Publisher/DeleteConfirmed" method="post">
+                            <input type="hidden" name="PublisherId" value="@Model.PublisherId" />
+
+                            <a href="~/Publisher/Index" class="btn btn-secondary me-2">
+                                <i class="bi bi-arrow-left-circle me-1"></i> Hủy & Quay lại
+                            </a>
+                            <button type="submit" class="btn btn-danger">
+                                <i class="bi bi-trash-fill me-1"></i> Xác nhận Xóa
+                            </button>
+                        </form>
+                    </div>
+
+                </div>
+
+            </div>
+        </div>
+
+    </div>
+</div>

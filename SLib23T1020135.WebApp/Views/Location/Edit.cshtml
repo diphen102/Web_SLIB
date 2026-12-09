@@ -1,0 +1,96 @@
+﻿@model Location
+
+@{
+
+}
+<!-- Main content -->
+<div class="app-content">
+    <div class="container-fluid">
+
+        <!-- Căn giữa form trên màn hình lớn để nhìn đẹp hơn -->
+        <div class="row justify-content-center">
+            <div class="col-md-10 col-lg-8">
+
+                <div class="card card-outline card-primary shadow-sm border-0">
+                    <div class="card-header bg-white py-3">
+                        <h5 class="mb-0"><i class="bi bi-geo-alt-fill text-primary me-2"></i>@ViewBag.Title</h5>
+                    </div>
+
+                    <!-- Bắt đầu Form -->
+                    <form asp-action="SaveData" method="post">
+                        <input type="hidden" asp-for="LocationId" />
+                        <div class="card-body">
+                            <!-- Vùng hiển thị lỗi Validation tổng thể -->
+                            <div asp-validation-summary="ModelOnly" class="text-danger mb-3 fw-bold"></div>
+
+                            <!-- Mã vị trí & Tên vị trí -->
+                            <div class="row mb-3">
+                                <div class="col-md-4 mb-3 mb-md-0">
+                                    <label asp-for="LocationCode" class="form-label fw-bold">Mã vị trí <span class="text-danger">*</span></label>
+                                    <input asp-for="LocationCode" class="form-control" placeholder="VD: T1-P02-K05" autofocus required />
+                                    <span asp-validation-for="LocationCode" class="text-danger small"></span>
+                                </div>
+                                <div class="col-md-8">
+                                    <label asp-for="LocationName" class="form-label fw-bold">Tên vị trí <span class="text-danger">*</span></label>
+                                    <input asp-for="LocationName" class="form-control" placeholder="VD: Kho đọc tầng 1 - Kệ CNTT..." required />
+                                    <span asp-validation-for="LocationName" class="text-danger small"></span>
+                                </div>
+                            </div>
+
+                            <!-- Tầng, Phòng, Kệ / Giá (Xếp trên cùng 1 hàng) -->
+                            <div class="row mb-3">
+                                <div class="col-md-4 mb-3 mb-md-0">
+                                    <label asp-for="Floor" class="form-label fw-bold">Tầng</label>
+                                    <input asp-for="Floor" class="form-control" placeholder="VD: Tầng 1" />
+                                    <span asp-validation-for="Floor" class="text-danger small"></span>
+                                </div>
+                                <div class="col-md-4 mb-3 mb-md-0">
+                                    <label asp-for="Room" class="form-label fw-bold">Phòng</label>
+                                    <input asp-for="Room" class="form-control" placeholder="VD: Phòng đọc A" />
+                                    <span asp-validation-for="Room" class="text-danger small"></span>
+                                </div>
+                                <div class="col-md-4">
+                                    <label asp-for="Shelf" class="form-label fw-bold">Kệ / Giá sách</label>
+                                    <input asp-for="Shelf" class="form-control" placeholder="VD: Kệ 01" />
+                                    <span asp-validation-for="Shelf" class="text-danger small"></span>
+                                </div>
+                            </div>
+
+                            <!-- Mô tả (Nhiều dòng) -->
+                            <div class="row mb-3">
+                                <div class="col-12">
+                                    <label asp-for="Description" class="form-label fw-bold">Mô tả</label>
+                                    <textarea asp-for="Description" class="form-control" rows="4" placeholder="Nhập mô tả chi tiết vị trí lưu trữ..."></textarea>
+                                    <span asp-validation-for="Description" class="text-danger small"></span>
+                                </div>
+                            </div>
+
+                            <!-- Trạng thái hoạt động (Dạng Switch Toggle hiện đại) -->
+                            <div class="row mb-2">
+                                <div class="col-12">
+                                    <div class="form-check form-switch">
+                                        <input asp-for="IsActive" class="form-check-input" type="checkbox" role="switch">
+                                        <label asp-for="IsActive" class="form-check-label fw-bold user-select-none">Đang hoạt động</label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Footer của Form (Chứa nút bấm) -->
+                        <div class="card-footer text-end bg-white border-top py-3">
+                            <a asp-action="Index" class="btn btn-secondary me-2">
+                                <i class="bi bi-x-circle me-1"></i> Bỏ qua
+                            </a>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-floppy me-1"></i> Lưu thông tin
+                            </button>
+                        </div>
+                    </form>
+                    <!-- Kết thúc Form -->
+
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>

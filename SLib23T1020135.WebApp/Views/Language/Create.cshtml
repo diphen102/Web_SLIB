@@ -1,0 +1,68 @@
+﻿@model Language
+
+@{
+
+}
+<!-- Main content -->
+<div class="app-content">
+    <div class="container-fluid">
+
+        <!-- Căn giữa form trên màn hình lớn để nhìn đẹp hơn -->
+        <div class="row justify-content-center">
+            <div class="col-md-10 col-lg-8">
+
+                <div class="card card-outline card-primary shadow-sm border-0">
+                    <div class="card-header bg-white py-3">
+                        <h5 class="mb-0"><i class="bi bi-translate text-primary me-2"></i>@ViewBag.Title</h5>
+                    </div>
+
+                    <!-- Bắt đầu Form -->
+                    <form asp-action="SaveData" method="post">
+                        <input type="hidden" asp-for="LanguageId" />
+                        <div class="card-body">
+                            <!-- Vùng hiển thị lỗi Validation tổng thể -->
+                            <div asp-validation-summary="ModelOnly" class="text-danger mb-3 fw-bold"></div>
+
+                            <!-- Mã ngôn ngữ & Tên ngôn ngữ -->
+                            <div class="row mb-3">
+                                <div class="col-md-4 mb-3 mb-md-0">
+                                    <label asp-for="LanguageCode" class="form-label fw-bold">Mã ngôn ngữ</label>
+                                    <input asp-for="LanguageCode" class="form-control" placeholder="VD: vi, en, jp..." autofocus />
+                                    <span asp-validation-for="LanguageCode" class="text-danger small"></span>
+                                </div>
+                                <div class="col-md-8">
+                                    <label asp-for="LanguageName" class="form-label fw-bold">Tên ngôn ngữ <span class="text-danger">*</span></label>
+                                    <input asp-for="LanguageName" class="form-control" placeholder="Nhập tên ngôn ngữ..." required />
+                                    <span asp-validation-for="LanguageName" class="text-danger small"></span>
+                                </div>
+                            </div>
+
+                            <!-- Trạng thái hoạt động (Dạng Switch Toggle hiện đại) -->
+                            <div class="row mb-2">
+                                <div class="col-12">
+                                    <div class="form-check form-switch">
+                                        <input asp-for="IsActive" class="form-check-input" type="checkbox" role="switch">
+                                        <label asp-for="IsActive" class="form-check-label fw-bold user-select-none">Đang hoạt động</label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Footer của Form (Chứa nút bấm) -->
+                        <div class="card-footer text-end bg-white border-top py-3">
+                            <a asp-action="Index" class="btn btn-secondary me-2">
+                                <i class="bi bi-x-circle me-1"></i> Bỏ qua
+                            </a>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-floppy me-1"></i> Lưu thông tin
+                            </button>
+                        </div>
+                    </form>
+                    <!-- Kết thúc Form -->
+
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>

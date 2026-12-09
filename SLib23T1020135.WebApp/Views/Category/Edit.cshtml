@@ -1,0 +1,72 @@
+﻿@model Category
+
+@{
+
+}
+<!-- Main content -->
+<div class="app-content">
+    <div class="container-fluid">
+
+        <!-- Căn giữa form trên màn hình lớn để nhìn đẹp hơn -->
+        <div class="row justify-content-center">
+            <div class="col-md-10 col-lg-8">
+
+                <div class="card card-outline card-primary shadow-sm border-0">
+                    <div class="card-header bg-white py-3">
+                        <h5 class="mb-0"><i class="bi bi-tags-fill text-primary me-2"></i>@ViewBag.Title</h5>
+                    </div>
+
+                    <!-- Bắt đầu Form -->
+                    <form asp-action="SaveData" method="post">
+                        <input type="hidden" asp-for="CategoryId" />
+                        <div class="card-body">
+                            <!-- Vùng hiển thị lỗi Validation tổng thể -->
+                            <div asp-validation-summary="ModelOnly" class="text-danger mb-3 fw-bold"></div>
+
+                            <!-- Tên phân loại -->
+                            <div class="row mb-3">
+                                <div class="col-12">
+                                    <label asp-for="CategoryName" class="form-label fw-bold">Tên phân loại <span class="text-danger">*</span></label>
+                                    <input asp-for="CategoryName" class="form-control" placeholder="Nhập tên phân loại sách..." autofocus required />
+                                    <span asp-validation-for="CategoryName" class="text-danger small"></span>
+                                </div>
+                            </div>
+
+                            <!-- Mô tả (Nhiều dòng) -->
+                            <div class="row mb-3">
+                                <div class="col-12">
+                                    <label asp-for="Description" class="form-label fw-bold">Mô tả</label>
+                                    <textarea asp-for="Description" class="form-control" rows="4" placeholder="Nhập mô tả chi tiết về phân loại sách..."></textarea>
+                                    <span asp-validation-for="Description" class="text-danger small"></span>
+                                </div>
+                            </div>
+
+                            <!-- Trạng thái hoạt động (Dạng Switch Toggle hiện đại) -->
+                            <div class="row mb-2">
+                                <div class="col-12">
+                                    <div class="form-check form-switch">
+                                        <input asp-for="IsActive" class="form-check-input" type="checkbox" role="switch">
+                                        <label asp-for="IsActive" class="form-check-label fw-bold user-select-none">Đang hoạt động</label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Footer của Form (Chứa nút bấm) -->
+                        <div class="card-footer text-end bg-white border-top py-3">
+                            <a asp-action="Index" class="btn btn-secondary me-2">
+                                <i class="bi bi-x-circle me-1"></i> Bỏ qua
+                            </a>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-floppy me-1"></i> Lưu thông tin
+                            </button>
+                        </div>
+                    </form>
+                    <!-- Kết thúc Form -->
+
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>

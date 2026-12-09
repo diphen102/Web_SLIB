@@ -1,0 +1,68 @@
+﻿@model SLib23T1020135.Models.DTOs.MemberDTO
+
+@{
+    var suggestedDate = (Model.ExpiredAt.HasValue && Model.ExpiredAt.Value > DateTime.Today
+        ? Model.ExpiredAt.Value
+        : DateTime.Today).AddYears(1);
+}
+
+<div class="app-content">
+    <div class="container-fluid">
+        <div class="row justify-content-center">
+            <div class="col-md-8 col-lg-6">
+
+                <div class="card card-outline card-info shadow-sm border-0">
+                    <div class="card-header bg-white py-3">
+                        <h5 class="mb-0 text-info"><i class="bi bi-calendar-plus me-2"></i>@ViewBag.Title</h5>
+                    </div>
+
+                    <form action="~/Member/Renew" method="post">
+                        <input type="hidden" name="id" value="@Model.MemberId" />
+                        <div class="card-body">
+                            <div asp-validation-summary="ModelOnly" class="text-danger mb-3 fw-bold"></div>
+
+                            <table class="table table-bordered align-middle mb-4">
+                                <tbody>
+                                    <tr>
+                                        <th style="width: 38%;" class="bg-light text-end">Mã thẻ:</th>
+                                        <td class="fw-bold">@Model.MemberCode</td>
+                                    </tr>
+                                    <tr>
+                                        <th class="bg-light text-end">Họ và tên:</th>
+                                        <td class="fw-bold text-primary">@Model.FullName</td>
+                                    </tr>
+                                    <tr>
+                                        <th class="bg-light text-end">Loại độc giả:</th>
+                                        <td>@Model.TypeName</td>
+                                    </tr>
+                                    <tr>
+                                        <th class="bg-light text-end">Hạn thẻ hiện tại:</th>
+                                        <td class="fw-semibold text-danger">
+                                            @(Model.ExpiredAt.HasValue? Model.ExpiredAt.Value.ToString("dd/MM/yyyy") : "Chưa thiết lập")
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+
+                            <div class="mb-3">
+                                <label for="newExpiredAt" class="form-label fw-bold">Ngày hết hạn mới <span class="text-danger">*</span></label>
+                                <input type="date" id="newExpiredAt" name="newExpiredAt" class="form-control" value="@suggestedDate.ToString("yyyy-MM-dd")" required />
+                                <small class="text-muted">Mặc định gợi ý gia hạn thêm 1 năm.</small>
+                            </div>
+                        </div>
+
+                        <div class="card-footer text-end bg-white border-top py-3">
+                            <a href="~/Member/Index" class="btn btn-secondary me-2">
+                                <i class="bi bi-arrow-left-circle me-1"></i> Hủy & Quay lại
+                            </a>
+                            <button type="submit" class="btn btn-info text-white">
+                                <i class="bi bi-check-circle me-1"></i> Xác nhận Gia hạn
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>

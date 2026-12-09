@@ -1,0 +1,108 @@
+﻿@model Location
+
+@{
+
+}
+<!-- Content Header (Page header) -->
+<div class="app-content-header">
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-sm-6">
+                <h3 class="mb-0">Xóa Vị trí lưu trữ</h3>
+            </div>
+            <div class="col-sm-6">
+                <ol class="breadcrumb float-sm-end">
+                    <li class="breadcrumb-item"><a href="~/Home/Index">Trang chủ</a></li>
+                    <li class="breadcrumb-item"><a href="~/Location/Index">Vị trí lưu trữ</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">Xóa</li>
+                </ol>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Main content -->
+<div class="app-content">
+    <div class="container-fluid">
+
+        <!-- Căn giữa form trên màn hình -->
+        <div class="row justify-content-center">
+            <div class="col-md-8 col-lg-6">
+
+                <!-- Sử dụng card-outline card-danger để tạo viền đỏ cảnh báo -->
+                <div class="card card-outline card-danger shadow-sm border-0">
+                    <div class="card-header bg-white py-3">
+                        <h5 class="mb-0 text-danger">
+                            <i class="bi bi-exclamation-triangle-fill me-2"></i> Xác nhận xóa dữ liệu
+                        </h5>
+                    </div>
+
+                    <div class="card-body">
+                        <!-- Alert cảnh báo -->
+                        <div class="alert alert-danger text-center mb-4">
+                            <h6 class="fw-bold mb-1"><i class="bi bi-x-octagon-fill me-1"></i> Cảnh báo!</h6>
+                            Bạn có chắc chắn muốn xóa vị trí lưu trữ này không?<br />
+                            Hành động này <strong>không thể hoàn tác</strong>.
+                        </div>
+
+                        <!-- Bảng thông tin tóm tắt để kiểm tra lại -->
+                        <table class="table table-bordered align-middle">
+                            <tbody>
+                                <tr>
+                                    <th style="width: 35%;" class="bg-light text-end">Mã vị trí:</th>
+                                    <td class="fw-semibold">@Model.LocationCode</td>
+                                </tr>
+                                <tr>
+                                    <th class="bg-light text-end">Tên vị trí:</th>
+                                    <td class="fw-bold text-primary">@Model.LocationName</td>
+                                </tr>
+                                <tr>
+                                    <th class="bg-light text-end">Vị trí cụ thể:</th>
+                                    <td>
+                                        Tầng: @(string.IsNullOrEmpty(Model.Floor) ? "N/A" : Model.Floor) |
+                                        Phòng: @(string.IsNullOrEmpty(Model.Room) ? "N/A" : Model.Room) |
+                                        Kệ: @(string.IsNullOrEmpty(Model.Shelf) ? "N/A" : Model.Shelf)
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <th class="bg-light text-end">Mô tả:</th>
+                                    <td>@(string.IsNullOrEmpty(Model.Description) ? "Không có" : Model.Description)</td>
+                                </tr>
+                                <tr>
+                                    <th class="bg-light text-end">Trạng thái:</th>
+                                    <td>
+                                        @if (Model.IsActive)
+                                        {
+                                            <span class="badge bg-success">Đang hoạt động</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-secondary">Ngừng hoạt động</span>
+                                        }
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Footer chứa FORM xác nhận xóa -->
+                    <div class="card-footer text-end bg-white border-top py-3">
+                        <form action="~/Location/DeleteConfirmed" method="post">
+                            <input type="hidden" name="LocationId" value="@Model.LocationId" />
+
+                            <a href="~/Location/Index" class="btn btn-secondary me-2">
+                                <i class="bi bi-arrow-left-circle me-1"></i> Hủy & Quay lại
+                            </a>
+                            <button type="submit" class="btn btn-danger">
+                                <i class="bi bi-trash-fill me-1"></i> Xác nhận Xóa
+                            </button>
+                        </form>
+                    </div>
+
+                </div>
+
+            </div>
+        </div>
+
+    </div>
+</div>

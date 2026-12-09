@@ -1,0 +1,112 @@
+﻿@model SLib23T1020135.Models.DTOs.MemberDTO
+
+@{
+
+}
+<div class="app-content-header">
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-sm-6">
+                <h3 class="mb-0">Xóa Độc giả</h3>
+            </div>
+            <div class="col-sm-6">
+                <ol class="breadcrumb float-sm-end">
+                    <li class="breadcrumb-item"><a href="~/Home/Index">Trang chủ</a></li>
+                    <li class="breadcrumb-item"><a href="~/Member/Index">Độc giả</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">Xóa</li>
+                </ol>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="app-content">
+    <div class="container-fluid">
+        <div class="row justify-content-center">
+            <div class="col-md-8 col-lg-6">
+
+                <div class="card card-outline card-danger shadow-sm border-0">
+                    <div class="card-header bg-white py-3">
+                        <h5 class="mb-0 text-danger">
+                            <i class="bi bi-exclamation-triangle-fill me-2"></i> Xác nhận xóa dữ liệu
+                        </h5>
+                    </div>
+
+                    <div class="card-body">
+                        <div class="alert alert-danger text-center mb-4">
+                            <h6 class="fw-bold mb-1"><i class="bi bi-x-octagon-fill me-1"></i> Cảnh báo!</h6>
+                            Bạn có chắc chắn muốn xóa bạn đọc này không?<br />
+                            Hành động này <strong>không thể hoàn tác</strong>.
+                        </div>
+
+                        <table class="table table-bordered align-middle">
+                            <tbody>
+                                <tr>
+                                    <th style="width: 35%;" class="bg-light text-end">Mã thẻ bạn đọc:</th>
+                                    <td class="fw-semibold">@Model.MemberCode</td>
+                                </tr>
+                                <tr>
+                                    <th class="bg-light text-end">Họ và tên:</th>
+                                    <td class="fw-bold text-primary">@Model.FullName</td>
+                                </tr>
+                                <tr>
+                                    <th class="bg-light text-end">Loại bạn đọc:</th>
+                                    <td>@Model.TypeName</td>
+                                </tr>
+                                <tr>
+                                    <th class="bg-light text-end">Đơn vị / Khoa / Lớp:</th>
+                                    <td>@(string.IsNullOrEmpty(Model.Organization) ? "Không có" : Model.Organization)</td>
+                                </tr>
+                                <tr>
+                                    <th class="bg-light text-end">Điện thoại:</th>
+                                    <td>@(string.IsNullOrEmpty(Model.Phone) ? "Không có" : Model.Phone)</td>
+                                </tr>
+                                <tr>
+                                    <th class="bg-light text-end">Hạn thẻ:</th>
+                                    <td>@Model.RegisteredAt.ToString("dd/MM/yyyy") - @(Model.ExpiredAt.HasValue? Model.ExpiredAt.Value.ToString("dd/MM/yyyy") : "Vô thời hạn")</td>
+                                </tr>
+                                <tr>
+                                    <th class="bg-light text-end">Trạng thái thẻ:</th>
+                                    <td>
+                                        @switch (Model.MemberStatus)
+                                        {
+                                            case "Active":
+                                                <span class="badge bg-success">Đang hoạt động</span>
+                                                break;
+                                            case "Suspended":
+                                                <span class="badge bg-warning text-dark">Tạm khóa</span>
+                                                break;
+                                            case "Expired":
+                                                <span class="badge bg-danger">Hết hạn thẻ</span>
+                                                break;
+                                            case "Closed":
+                                                <span class="badge bg-secondary">Đã đóng thẻ</span>
+                                                break;
+                                            default:
+                                                <span class="badge bg-secondary">@Model.MemberStatus</span>
+                                                break;
+                                        }
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="card-footer text-end bg-white border-top py-3">
+                        <form action="~/Member/Delete" method="post">
+                            <input type="hidden" name="id" value="@Model.MemberId" />
+
+                            <a href="~/Member/Index" class="btn btn-secondary me-2">
+                                <i class="bi bi-arrow-left-circle me-1"></i> Hủy & Quay lại
+                            </a>
+                            <button type="submit" class="btn btn-danger">
+                                <i class="bi bi-trash-fill me-1"></i> Xác nhận Xóa
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>

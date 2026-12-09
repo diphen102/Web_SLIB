@@ -1,0 +1,447 @@
+﻿@model SLib23T1020135.Models.DTOs.BookDTO
+
+@{
+    var publishers = ViewBag.Publishers as IEnumerable<Publisher>;
+    var languages = ViewBag.Languages as IEnumerable<Language>;
+    var allAuthors = ViewBag.AllAuthors as IEnumerable<Author> ?? Enumerable.Empty<Author>();
+    var allCategories = ViewBag.AllCategories as IEnumerable<Category> ?? Enumerable.Empty<Category>();
+
+    var bookAuthors = ViewBag.BookAuthors as IEnumerable<SLib23T1020135.Models.DTOs.BookAuthorDTO> ?? Enumerable.Empty<SLib23T1020135.Models.DTOs.BookAuthorDTO>();
+    var bookCategories = ViewBag.BookCategories as IEnumerable<SLib23T1020135.Models.DTOs.BookCategoryDTO> ?? Enumerable.Empty<SLib23T1020135.Models.DTOs.BookCategoryDTO>();
+
+    // Lọc danh sách bên trái chỉ hiện những mục chưa gán vào sách
+    var assignedAuthorIds = bookAuthors.Select(x => x.AuthorId).ToHashSet();
+    var availableAuthors = allAuthors.Where(a => !assignedAuthorIds.Contains(a.AuthorId)).ToList();
+
+    var assignedCategoryIds = bookCategories.Select(x => x.CategoryId).ToHashSet();
+    var availableCategories = allCategories.Where(c => !assignedCategoryIds.Contains(c.CategoryId)).ToList();
+}
+
+<div class="app-content">
+    <div class="container-fluid">
+
+        <!-- KHỐI 1: CẬP NHẬT ĐẦY ĐỦ THÔNG TIN ĐẦU SÁCH -->
+        <div class="row justify-content-center mb-4">
+            <div class="col-lg-11">
+                <div class="card card-outline card-primary shadow-sm border-0">
+                    <div class="card-header bg-white py-3">
+                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                            <h5 class="mb-0"><i class="bi bi-book-half text-primary me-2"></i>@ViewBag.Title</h5>
+                            <div class="d-flex gap-2">
+                                <a href="~/Book/Copies/@Model.BookId" class="btn btn-sm btn-success">
+                                    <i class="bi bi-upc-scan me-1"></i> Quản lý Bản sao vật lý (@Model.TotalCopies)
+                                </a>
+                                <a asp-action="Index" class="btn btn-sm btn-outline-secondary">
+                                    <i class="bi bi-arrow-left me-1"></i> Danh sách đầu sách
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <form asp-action="Edit" method="post">
+                        <input type="hidden" asp-for="BookId" />
+                        <div class="card-body">
+                            <div asp-validation-summary="ModelOnly" class="text-danger mb-3 fw-bold"></div>
+
+                            <div class="row mb-3">
+                                <div class="col-md-4 mb-3 mb-md-0">
+                                    <label asp-for="ISBN" class="form-label fw-bold">Mã ISBN</label>
+                                    <div class="input-group">
+                                        <input asp-for="ISBN" class="form-control" placeholder="VD: 978-604-..." />
+                                        <button type="button" id="btnLookupIsbn" class="btn btn-outline-primary" title="Kiểm tra & lấy thông tin từ ISBN">
+                                            <i class="bi bi-search"></i>
+                                        </button>
+                                    </div>
+                                    <div id="isbnLookupStatus" class="small mt-1"></div>
+                                </div>
+                                <div class="col-md-4 mb-3 mb-md-0">
+                                    <label asp-for="PublicationYear" class="form-label fw-bold">Năm xuất bản</label>
+                                    <input asp-for="PublicationYear" type="number" min="1000" max="9999" class="form-control" />
+                                </div>
+                                <div class="col-md-4">
+                                    <label asp-for="Edition" class="form-label fw-bold">Lần xuất bản / Phiên bản</label>
+                                    <input asp-for="Edition" class="form-control" placeholder="VD: Tái bản lần 2" />
+                                </div>
+                            </div>
+
+                            <div class="row mb-3">
+                                <div class="col-md-7 mb-3 mb-md-0">
+                                    <label asp-for="Title" class="form-label fw-bold">Tên sách (Nhan đề chính) <span class="text-danger">*</span></label>
+                                    <input asp-for="Title" class="form-control" required />
+                                    <span asp-validation-for="Title" class="text-danger small"></span>
+                                </div>
+                                <div class="col-md-5">
+                                    <label asp-for="Subtitle" class="form-label fw-bold">Nhan đề phụ</label>
+                                    <input asp-for="Subtitle" class="form-control" />
+                                </div>
+                            </div>
+
+                            <div class="row mb-3">
+                                <div class="col-md-5 mb-3 mb-md-0">
+                                    <label asp-for="PublisherId" class="form-label fw-bold">Nhà xuất bản</label>
+                                    <select asp-for="PublisherId" class="form-select">
+                                        <option value="">-- Chọn nhà xuất bản --</option>
+                                        @if (publishers != null)
+                                        {
+                                            foreach (var p in publishers)
+                                            {
+                                                <option value="@p.PublisherId">@p.PublisherName</option>
+                                            }
+                                        }
+                                    </select>
+                                </div>
+                                <div class="col-md-4 mb-3 mb-md-0">
+                                    <label asp-for="LanguageId" class="form-label fw-bold">Ngôn ngữ</label>
+                                    <select asp-for="LanguageId" class="form-select">
+                                        <option value="">-- Chọn ngôn ngữ --</option>
+                                        @if (languages != null)
+                                        {
+                                            foreach (var l in languages)
+                                            {
+                                                <option value="@l.LanguageId">@l.LanguageName</option>
+                                            }
+                                        }
+                                    </select>
+                                </div>
+                                <div class="col-md-3">
+                                    <label asp-for="PageCount" class="form-label fw-bold">Số trang</label>
+                                    <input asp-for="PageCount" type="number" min="1" class="form-control" />
+                                </div>
+                            </div>
+
+                            <div class="row mb-3">
+                                <div class="col-12">
+                                    <label asp-for="CoverImagePath" class="form-label fw-bold">Đường dẫn ảnh bìa</label>
+                                    <input asp-for="CoverImagePath" class="form-control" placeholder="/images/books/..." />
+                                </div>
+                            </div>
+
+                            <div class="row mb-3">
+                                <div class="col-12">
+                                    <label asp-for="Description" class="form-label fw-bold">Tóm tắt nội dung</label>
+                                    <textarea asp-for="Description" class="form-control" rows="3"></textarea>
+                                </div>
+                            </div>
+
+                            <div class="form-check form-switch">
+                                <input asp-for="IsActive" class="form-check-input" type="checkbox" role="switch">
+                                <label asp-for="IsActive" class="form-check-label fw-bold user-select-none">Đang hoạt động</label>
+                            </div>
+                        </div>
+
+                        <div class="card-footer bg-white border-top py-3">
+                            <div class="d-flex justify-content-end">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="bi bi-floppy me-1"></i> Lưu thay đổi đầu sách
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- KHỐI 2: THÔNG TIN TÁC GIẢ (CHỌN NHIỀU & XÁC NHẬN LƯU) -->
+        <div class="row justify-content-center mb-4">
+            <div class="col-lg-11">
+                <form action="~/Book/SaveAuthors" method="post" id="formAuthors">
+                    <input type="hidden" name="bookId" value="@Model.BookId" />
+                    <div class="card card-outline card-info shadow-sm border-0">
+                        <div class="card-header bg-white py-3">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <h6 class="mb-0 fw-bold text-info"><i class="bi bi-people-fill me-2"></i>Thông tin tác giả của sách</h6>
+                                <button type="submit" class="btn btn-sm btn-info text-white fw-semibold">
+                                    <i class="bi bi-check2-circle me-1"></i> Xác nhận lưu tác giả
+                                </button>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <div class="row g-3">
+                                <!-- Cột Trái: Danh sách tác giả trong CSDL -->
+                                <div class="col-md-6">
+                                    <div class="border rounded p-2 h-100 bg-light">
+                                        <div class="d-flex justify-content-between align-items-center mb-2">
+                                            <span class="fw-bold small text-secondary">Danh sách tác giả trong CSDL (<span id="availAuthorCount">@availableAuthors.Count</span>)</span>
+                                            <input type="text" id="filterAuthorInput" class="form-control form-control-sm w-50" placeholder="Lọc nhanh tên..." />
+                                        </div>
+                                        <div class="table-responsive bg-white border rounded" style="max-height: 260px; overflow-y: auto;">
+                                            <table class="table table-sm table-hover align-middle mb-0" id="availableAuthorsTable">
+                                                <tbody>
+                                                    @foreach (var a in availableAuthors)
+                                                    {
+                                                        <tr data-id="@a.AuthorId" data-name="@a.AuthorName">
+                                                            <td class="ps-2">@a.AuthorName</td>
+                                                            <td class="text-end pe-2" style="width: 90px;">
+                                                                <button type="button" class="btn btn-xs btn-outline-primary py-0 px-2 btn-move-author-right">
+                                                                    Chọn <i class="bi bi-arrow-right"></i>
+                                                                </button>
+                                                            </td>
+                                                        </tr>
+                                                    }
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Cột Phải: Danh sách tác giả của sách này -->
+                                <div class="col-md-6">
+                                    <div class="border rounded p-2 h-100 border-info">
+                                        <div class="fw-bold small text-info mb-2">Tác giả của đầu sách này (<span id="selectedAuthorCount">@bookAuthors.Count()</span>)</div>
+                                        <div class="table-responsive bg-white border rounded" style="max-height: 260px; overflow-y: auto;">
+                                            <table class="table table-sm table-hover align-middle mb-0" id="selectedAuthorsTable">
+                                                <thead class="table-light">
+                                                    <tr>
+                                                        <th style="width: 75px;">Gỡ</th>
+                                                        <th>Tên tác giả</th>
+                                                        <th class="text-center" style="width: 65px;">Thứ tự</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    @{
+                                                        short authorIdx = 1;
+                                                    }
+                                                    @foreach (var ba in bookAuthors)
+                                                    {
+                                                        <tr data-id="@ba.AuthorId" data-name="@ba.AuthorName">
+                                                            <td>
+                                                                <input type="hidden" name="authorIds" value="@ba.AuthorId" />
+                                                                <button type="button" class="btn btn-xs btn-outline-danger py-0 px-2 btn-move-author-left">
+                                                                    <i class="bi bi-arrow-left"></i> Gỡ
+                                                                </button>
+                                                            </td>
+                                                            <td class="fw-semibold">@ba.AuthorName</td>
+                                                            <td class="text-center author-order-cell">@(authorIdx++)</td>
+                                                        </tr>
+                                                    }
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- KHỐI 3: PHÂN LOẠI SÁCH (CHỌN NHIỀU & XÁC NHẬN LƯU) -->
+        <div class="row justify-content-center mb-4">
+            <div class="col-lg-11">
+                <form action="~/Book/SaveCategories" method="post" id="formCategories">
+                    <input type="hidden" name="bookId" value="@Model.BookId" />
+                    <div class="card card-outline card-warning shadow-sm border-0">
+                        <div class="card-header bg-white py-3">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <h6 class="mb-0 fw-bold text-warning"><i class="bi bi-tags-fill me-2"></i>Phân loại / Thể loại của sách</h6>
+                                <button type="submit" class="btn btn-sm btn-warning text-dark fw-semibold">
+                                    <i class="bi bi-check2-circle me-1"></i> Xác nhận lưu phân loại
+                                </button>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <div class="row g-3">
+                                <!-- Cột Trái: Danh sách phân loại trong CSDL -->
+                                <div class="col-md-6">
+                                    <div class="border rounded p-2 h-100 bg-light">
+                                        <div class="d-flex justify-content-between align-items-center mb-2">
+                                            <span class="fw-bold small text-secondary">Danh sách phân loại trong CSDL (<span id="availCategoryCount">@availableCategories.Count</span>)</span>
+                                            <input type="text" id="filterCategoryInput" class="form-control form-control-sm w-50" placeholder="Lọc nhanh loại..." />
+                                        </div>
+                                        <div class="table-responsive bg-white border rounded" style="max-height: 240px; overflow-y: auto;">
+                                            <table class="table table-sm table-hover align-middle mb-0" id="availableCategoriesTable">
+                                                <tbody>
+                                                    @foreach (var c in availableCategories)
+                                                    {
+                                                        <tr data-id="@c.CategoryId" data-name="@c.CategoryName">
+                                                            <td class="ps-2">@c.CategoryName</td>
+                                                            <td class="text-end pe-2" style="width: 90px;">
+                                                                <button type="button" class="btn btn-xs btn-outline-warning text-dark py-0 px-2 btn-move-category-right">
+                                                                    Chọn <i class="bi bi-arrow-right"></i>
+                                                                </button>
+                                                            </td>
+                                                        </tr>
+                                                    }
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Cột Phải: Danh sách phân loại của sách này -->
+                                <div class="col-md-6">
+                                    <div class="border rounded p-2 h-100 border-warning">
+                                        <div class="fw-bold small text-warning mb-2">Phân loại của đầu sách này (<span id="selectedCategoryCount">@bookCategories.Count()</span>)</div>
+                                        <div class="table-responsive bg-white border rounded" style="max-height: 240px; overflow-y: auto;">
+                                            <table class="table table-sm table-hover align-middle mb-0" id="selectedCategoriesTable">
+                                                <thead class="table-light">
+                                                    <tr>
+                                                        <th style="width: 75px;">Gỡ</th>
+                                                        <th>Tên phân loại</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    @foreach (var bc in bookCategories)
+                                                    {
+                                                        <tr data-id="@bc.CategoryId" data-name="@bc.CategoryName">
+                                                            <td>
+                                                                <input type="hidden" name="categoryIds" value="@bc.CategoryId" />
+                                                                <button type="button" class="btn btn-xs btn-outline-danger py-0 px-2 btn-move-category-left">
+                                                                    <i class="bi bi-arrow-left"></i> Gỡ
+                                                                </button>
+                                                            </td>
+                                                            <td class="fw-semibold">@bc.CategoryName</td>
+                                                        </tr>
+                                                    }
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        // 1. Lọc nhanh trên giao diện cho danh sách bên trái
+        function setupTableFilter(inputId, tableId) {
+            const input = document.getElementById(inputId);
+            if (!input) return;
+            input.addEventListener("keyup", function () {
+                const keyword = this.value.toLowerCase();
+                const rows = document.querySelectorAll(`#${tableId} tbody tr`);
+                rows.forEach(row => {
+                    row.style.display = row.dataset.name.toLowerCase().includes(keyword) ? "" : "none";
+                });
+            });
+        }
+        setupTableFilter("filterAuthorInput", "availableAuthorsTable");
+        setupTableFilter("filterCategoryInput", "availableCategoriesTable");
+
+        // 2. Xử lý chuyển qua lại TÁC GIẢ
+        const availAuthorBody = document.querySelector("#availableAuthorsTable tbody");
+        const selAuthorBody = document.querySelector("#selectedAuthorsTable tbody");
+
+        function updateAuthorUI() {
+            const selRows = selAuthorBody.querySelectorAll("tr");
+            selRows.forEach((row, index) => {
+                row.querySelector(".author-order-cell").textContent = index + 1;
+            });
+            document.getElementById("availAuthorCount").textContent = availAuthorBody.querySelectorAll("tr").length;
+            document.getElementById("selectedAuthorCount").textContent = selRows.length;
+        }
+
+        availAuthorBody.addEventListener("click", function (e) {
+            const btn = e.target.closest(".btn-move-author-right");
+            if (!btn) return;
+            const tr = btn.closest("tr");
+            const id = tr.dataset.id;
+            const name = tr.dataset.name;
+
+            const newTr = document.createElement("tr");
+            newTr.dataset.id = id;
+            newTr.dataset.name = name;
+            newTr.innerHTML = `
+                <td>
+                    <input type="hidden" name="authorIds" value="${id}" />
+                    <button type="button" class="btn btn-xs btn-outline-danger py-0 px-2 btn-move-author-left">
+                        <i class="bi bi-arrow-left"></i> Gỡ
+                    </button>
+                </td>
+                <td class="fw-semibold">${name}</td>
+                <td class="text-center author-order-cell"></td>
+            `;
+            selAuthorBody.appendChild(newTr);
+            tr.remove();
+            updateAuthorUI();
+        });
+
+        selAuthorBody.addEventListener("click", function (e) {
+            const btn = e.target.closest(".btn-move-author-left");
+            if (!btn) return;
+            const tr = btn.closest("tr");
+            const id = tr.dataset.id;
+            const name = tr.dataset.name;
+
+            const newTr = document.createElement("tr");
+            newTr.dataset.id = id;
+            newTr.dataset.name = name;
+            newTr.innerHTML = `
+                <td class="ps-2">${name}</td>
+                <td class="text-end pe-2" style="width: 90px;">
+                    <button type="button" class="btn btn-xs btn-outline-primary py-0 px-2 btn-move-author-right">
+                        Chọn <i class="bi bi-arrow-right"></i>
+                    </button>
+                </td>
+            `;
+            availAuthorBody.appendChild(newTr);
+            tr.remove();
+            updateAuthorUI();
+        });
+
+        // 3. Xử lý chuyển qua lại PHÂN LOẠI
+        const availCatBody = document.querySelector("#availableCategoriesTable tbody");
+        const selCatBody = document.querySelector("#selectedCategoriesTable tbody");
+
+        function updateCategoryUI() {
+            document.getElementById("availCategoryCount").textContent = availCatBody.querySelectorAll("tr").length;
+            document.getElementById("selectedCategoryCount").textContent = selCatBody.querySelectorAll("tr").length;
+        }
+
+        availCatBody.addEventListener("click", function (e) {
+            const btn = e.target.closest(".btn-move-category-right");
+            if (!btn) return;
+            const tr = btn.closest("tr");
+            const id = tr.dataset.id;
+            const name = tr.dataset.name;
+
+            const newTr = document.createElement("tr");
+            newTr.dataset.id = id;
+            newTr.dataset.name = name;
+            newTr.innerHTML = `
+                <td>
+                    <input type="hidden" name="categoryIds" value="${id}" />
+                    <button type="button" class="btn btn-xs btn-outline-danger py-0 px-2 btn-move-category-left">
+                        <i class="bi bi-arrow-left"></i> Gỡ
+                    </button>
+                </td>
+                <td class="fw-semibold">${name}</td>
+            `;
+            selCatBody.appendChild(newTr);
+            tr.remove();
+            updateCategoryUI();
+        });
+
+        selCatBody.addEventListener("click", function (e) {
+            const btn = e.target.closest(".btn-move-category-left");
+            if (!btn) return;
+            const tr = btn.closest("tr");
+            const id = tr.dataset.id;
+            const name = tr.dataset.name;
+
+            const newTr = document.createElement("tr");
+            newTr.dataset.id = id;
+            newTr.dataset.name = name;
+            newTr.innerHTML = `
+                <td class="ps-2">${name}</td>
+                <td class="text-end pe-2" style="width: 90px;">
+                    <button type="button" class="btn btn-xs btn-outline-warning text-dark py-0 px-2 btn-move-category-right">
+                        Chọn <i class="bi bi-arrow-right"></i>
+                    </button>
+                </td>
+            `;
+            availCatBody.appendChild(newTr);
+            tr.remove();
+            updateCategoryUI();
+        });
+    });
+</script>
+<script src="~/js/book-isbn.js"></script>

@@ -1,0 +1,86 @@
+﻿@model IEnumerable<Author>
+
+@{
+    ViewBag.Title = "Quản lý Tác giả";
+}
+<!-- KHỐI 1: TÌM KIẾM & THÊM MỚI -->
+<div class="card shadow-sm mb-4 border-0">
+    <div class="card-body p-3">
+        <form action="/Author/Index" method="get">
+            <div class="row g-2 align-items-center">
+                <!-- Ô tìm kiếm kèm nút Search dính liền -->
+                <div class="col-md-8 col-lg-6">
+                    <div class="input-group">
+                        <input type="text" name="search" class="form-control" placeholder="Nhập tên tác giả..." />
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-search me-1"></i> Tìm kiếm
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Nút bổ sung tác giả -->
+                <div class="col-md-4 col-lg-6 text-md-end">
+                    <a href="~/Author/Create" class="btn btn-success">
+                        <i class="bi bi-plus-lg me-1"></i> Bổ sung Tác giả
+                    </a>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- KHỐI 2: BẢNG DANH SÁCH TÁC GIẢ -->
+<div class="card card-outline card-primary shadow-sm">
+
+    <!-- Body của Card: Bảng dữ liệu -->
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-bordered table-striped table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th class="text-center" style="width: 50px;">STT</th>
+                        <th style="width: 220px;">Tên tác giả</th>
+                        <th>Tiểu sử</th>
+                        <th class="text-center" style="width: 110px;">Ngày sinh</th>
+                        <th class="text-center" style="width: 110px;">Ngày mất</th>
+                        <th class="text-center" style="width: 150px;">Trạng thái</th>
+                        <th class="text-center" style="width: 120px;">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach(var item in Model)
+                    {
+                        <tr>
+                            <td class="text-center fw-semibold text-muted">@item.AuthorId</td>
+                            <td class="fw-bold text-primary">@item.AuthorName</td>
+                            <td>@item.Biography</td>
+                            <td class="text-center">@item.BirthDate?.ToString("dd/MM/yyyy")</td>
+                            <td class="text-center">@item.DeathDate?.ToString("dd/MM/yyyy")</td>
+                            <td class="text-center">
+                                @if (item.IsActive)
+                                {
+                                    <span class="badge bg-secondary">Đang hoạt động</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-secondary">Ngừng hoạt động</span>
+                                }
+
+                            </td>
+                            <td class="text-center">
+                                <div class="btn-group btn-group-sm" role="group">
+                                    <a href="~/Author/Edit/@item.AuthorId" class="btn btn-outline-warning" title="Chỉnh sửa">
+                                        <i class="bi bi-pencil-square"></i>
+                                    </a>
+                                    <a href="/Author/Delete/@item.AuthorId" class="btn btn-outline-danger" title="Xóa">
+                                        <i class="bi bi-trash"></i>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

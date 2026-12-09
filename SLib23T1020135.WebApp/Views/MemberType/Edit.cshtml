@@ -1,0 +1,82 @@
+﻿@model MemberType
+
+@{
+
+}
+<!-- Main content -->
+<div class="app-content">
+    <div class="container-fluid">
+
+        <!-- Căn giữa form trên màn hình lớn để nhìn đẹp hơn -->
+        <div class="row justify-content-center">
+            <div class="col-md-10 col-lg-8">
+
+                <div class="card card-outline card-primary shadow-sm border-0">
+                    <div class="card-header bg-white py-3">
+                        <h5 class="mb-0"><i class="bi bi-person-badge text-primary me-2"></i>@ViewBag.Title</h5>
+                    </div>
+
+                    <!-- Bắt đầu Form -->
+                    <form asp-action="SaveData" method="post">
+                        <input type="hidden" asp-for="MemberTypeId" />
+                        <div class="card-body">
+                            <!-- Vùng hiển thị lỗi Validation tổng thể -->
+                            <div asp-validation-summary="ModelOnly" class="text-danger mb-3 fw-bold"></div>
+
+                            <!-- Tên loại bạn đọc -->
+                            <div class="row mb-3">
+                                <div class="col-12">
+                                    <label asp-for="TypeName" class="form-label fw-bold">Tên loại bạn đọc <span class="text-danger">*</span></label>
+                                    <input asp-for="TypeName" class="form-control" placeholder="VD: Sinh viên, Giảng viên..." autofocus required />
+                                    <span asp-validation-for="TypeName" class="text-danger small"></span>
+                                </div>
+                            </div>
+
+                            <!-- Chính sách mượn: Số sách tối đa, Số ngày mượn, Số lần gia hạn -->
+                            <div class="row mb-3">
+                                <div class="col-md-4 mb-3 mb-md-0">
+                                    <label asp-for="MaxActiveLoans" class="form-label fw-bold">Số sách mượn tối đa <span class="text-danger">*</span></label>
+                                    <input asp-for="MaxActiveLoans" type="number" min="0" class="form-control" required />
+                                    <span asp-validation-for="MaxActiveLoans" class="text-danger small"></span>
+                                </div>
+                                <div class="col-md-4 mb-3 mb-md-0">
+                                    <label asp-for="LoanPeriodDays" class="form-label fw-bold">Số ngày mượn <span class="text-danger">*</span></label>
+                                    <input asp-for="LoanPeriodDays" type="number" min="1" class="form-control" required />
+                                    <span asp-validation-for="LoanPeriodDays" class="text-danger small"></span>
+                                </div>
+                                <div class="col-md-4">
+                                    <label asp-for="MaxRenewals" class="form-label fw-bold">Số lần gia hạn tối đa <span class="text-danger">*</span></label>
+                                    <input asp-for="MaxRenewals" type="number" min="0" class="form-control" required />
+                                    <span asp-validation-for="MaxRenewals" class="text-danger small"></span>
+                                </div>
+                            </div>
+
+                            <!-- Trạng thái hoạt động (Dạng Switch Toggle hiện đại) -->
+                            <div class="row mb-2">
+                                <div class="col-12">
+                                    <div class="form-check form-switch">
+                                        <input asp-for="IsActive" class="form-check-input" type="checkbox" role="switch">
+                                        <label asp-for="IsActive" class="form-check-label fw-bold user-select-none">Đang hoạt động</label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Footer của Form (Chứa nút bấm) -->
+                        <div class="card-footer text-end bg-white border-top py-3">
+                            <a asp-action="Index" class="btn btn-secondary me-2">
+                                <i class="bi bi-x-circle me-1"></i> Bỏ qua
+                            </a>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-floppy me-1"></i> Lưu thông tin
+                            </button>
+                        </div>
+                    </form>
+                    <!-- Kết thúc Form -->
+
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>

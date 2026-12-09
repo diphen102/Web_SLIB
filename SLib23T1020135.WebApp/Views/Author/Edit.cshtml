@@ -1,0 +1,88 @@
+﻿@model Author
+
+@{
+
+}
+<!-- Main content -->
+<div class="app-content">
+    <div class="container-fluid">
+
+        <!-- Căn giữa form trên màn hình lớn để nhìn đẹp hơn -->
+        <div class="row justify-content-center">
+            <div class="col-md-10 col-lg-8">
+
+                <div class="card card-outline card-primary shadow-sm border-0">
+                    <div class="card-header bg-white py-3">
+                        <h5 class="mb-0"><i class="bi bi-person-plus-fill text-primary me-2"></i>Nhập thông tin tác giả</h5>
+                    </div>
+
+                    <!-- Bắt đầu Form -->
+                    <form asp-action="SaveData" method="post">
+                        <input type="hidden" asp-for="AuthorId"/>
+                        <div class="card-body">
+                            <!-- Vùng hiển thị lỗi Validation tổng thể -->
+                            <div asp-validation-summary="ModelOnly" class="text-danger mb-3 fw-bold"></div>
+
+                            <!-- Tên tác giả -->
+                            <div class="row mb-3">
+                                <div class="col-12">
+                                    <label asp-for="AuthorName" class="form-label fw-bold">Tên tác giả <span class="text-danger">*</span></label>
+                                    <input asp-for="AuthorName" class="form-control" placeholder="Nhập họ và tên tác giả..." autofocus />
+                                    <span asp-validation-for="AuthorName" class="text-danger small"></span>
+                                </div>
+                            </div>
+
+                            <!-- Tiểu sử (Nhiều dòng) -->
+                            <div class="row mb-3">
+                                <div class="col-12">
+                                    <label asp-for="Biography" class="form-label fw-bold">Tiểu sử</label>
+                                    <textarea asp-for="Biography" class="form-control" rows="5" placeholder="Nhập tóm tắt tiểu sử, sự nghiệp..."></textarea>
+                                    <span asp-validation-for="Biography" class="text-danger small"></span>
+                                </div>
+                            </div>
+
+                            <!-- Ngày sinh & Ngày mất (Xếp trên cùng 1 hàng) -->
+                            <div class="row mb-3">
+                                <div class="col-md-6 mb-3 mb-md-0">
+                                    <label asp-for="BirthDate" class="form-label fw-bold">Ngày sinh</label>
+                                    <input asp-for="BirthDate" type="date" class="form-control" />
+                                    <span asp-validation-for="BirthDate" class="text-danger small"></span>
+                                </div>
+                                <div class="col-md-6">
+                                    <label asp-for="DeathDate" class="form-label fw-bold">Ngày mất</label>
+                                    <input asp-for="DeathDate" type="date" class="form-control" />
+                                    <small class="form-text text-muted">Có thể bỏ trống nếu tác giả còn sống.</small>
+                                    <span asp-validation-for="DeathDate" class="text-danger small"></span>
+                                </div>
+                            </div>
+
+                            <!-- Trạng thái hoạt động (Dạng Switch Toggle hiện đại) -->
+                            <div class="row mb-2">
+                                <div class="col-12">
+                                    <div class="form-check form-switch">
+                                        <!-- Model binding tự động xử lý Checkbox true/false -->
+                                        <input asp-for="IsActive" class="form-check-input" type="checkbox" role="switch" checked>
+                                        <label asp-for="IsActive" class="form-check-label fw-bold user-select-none">Đang hoạt động</label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Footer của Form (Chứa nút bấm) -->
+                        <div class="card-footer text-end bg-white border-top py-3">
+                            <a asp-action="Index" class="btn btn-secondary me-2">
+                                <i class="bi bi-x-circle me-1"></i> Bỏ qua
+                            </a>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-floppy me-1"></i> Lưu thông tin
+                            </button>
+                        </div>
+                    </form>
+                    <!-- Kết thúc Form -->
+
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
