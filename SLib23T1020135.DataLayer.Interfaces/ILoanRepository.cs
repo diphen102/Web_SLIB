@@ -31,7 +31,8 @@ namespace SLib23T1020135.DataLayer.Interfaces
         Task<IEnumerable<ActiveBorrowedItemDTO>> ListActiveBorrowedItemsAsync(
             string? barcode = null,
             string? memberCode = null,
-            string? searchValue = null);
+            string? searchValue = null,
+            string? loanCode = null);
 
         Task<bool> ReturnItemsAsync(int loanId, IEnumerable<int> loanItemIds, string returnCondition, bool isLost, string? notes);
         Task<bool> ExtendDueDateAsync(IEnumerable<int> loanItemIds, int extraDays);

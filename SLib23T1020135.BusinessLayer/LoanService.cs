@@ -152,8 +152,9 @@ namespace SLib23T1020135.BusinessLayer
         public Task<IEnumerable<ActiveBorrowedItemDTO>> ListActiveBorrowedItemsAsync(
             string? barcode = null,
             string? memberCode = null,
-            string? searchValue = null)
-            => _loanRepository.ListActiveBorrowedItemsAsync(barcode, memberCode, searchValue);
+            string? searchValue = null,
+            string? loanCode = null)
+            => _loanRepository.ListActiveBorrowedItemsAsync(barcode, memberCode, searchValue, loanCode);
 
         public async Task<ReturnSummaryDTO> ReturnItemsAsync(List<ReturnItemInput> inputs)
         {

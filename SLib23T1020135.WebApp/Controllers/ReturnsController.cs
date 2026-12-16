@@ -43,6 +43,19 @@ public class ReturnsController(LoanService _loanService) : Controller
     }
 
     [HttpGet]
+    public async Task<IActionResult> LookupByLoanCode(string loanCode)
+    {
+        if (string.IsNullOrWhiteSpace(loanCode))
+            return Json(new { found = false, message = "Vui lòng nhập mã phiếu mượn." });
+
+        var items = (await _loanService.ListActiveBorrowedItemsAsync(loanCode: loanCode)).ToList();
+        if (items.Count == 0)
+            return Json(new { found = false, message = $"Không tìm thấy sách đang mượn thuộc phiếu '{loanCode.Trim()}'." });
+
+        return Json(new { found = true, items });
+    }
+
+    [HttpGet]
     public async Task<IActionResult> ListAllBorrowed(string searchValue = "")
     {
         var items = await _loanService.ListActiveBorrowedItemsAsync(searchValue: searchValue);

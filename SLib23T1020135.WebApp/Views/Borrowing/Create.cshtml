@@ -247,6 +247,15 @@
                 return d.toLocaleDateString('vi-VN');
             }
 
+            function escapeHtml(str) {
+                return String(str ?? "")
+                    .replace(/&/g, "&amp;")
+                    .replace(/</g, "&lt;")
+                    .replace(/>/g, "&gt;")
+                    .replace(/"/g, "&quot;")
+                    .replace(/'/g, "&#39;");
+            }
+
             function calcDueDateIso(days) {
                 const d = new Date();
                 d.setDate(d.getDate() + (days || 14));
@@ -382,6 +391,9 @@
             }
             document.getElementById("selectMemberModal").addEventListener("shown.bs.modal", loadMembersModal);
             document.getElementById("btnSearchMemberModal").addEventListener("click", loadMembersModal);
+            document.getElementById("txtSearchMemberModal").addEventListener("keydown", e => {
+                if (e.key === "Enter") { e.preventDefault(); loadMembersModal(); }
+            });
             document.getElementById("chkOnlyEligibleMembers").addEventListener("change", loadMembersModal);
             document.querySelector("#memberModalTable tbody").addEventListener("click", async e => {
                 const btn = e.target.closest(".btn-choose-member");
@@ -395,59 +407,74 @@
             async function loadBooksModal() {
                 const kw = document.getElementById("txtSearchBookModal").value;
                 const onlyAvailable = document.getElementById("chkOnlyAvailableBooks").checked;
-                const res = await fetch(`${urls.searchBooks}?searchValue=${encodeURIComponent(kw)}&onlyAvailable=${onlyAvailable}`);
-                const list = await res.json();
                 const tbody = document.querySelector("#bookModalTable tbody");
-                tbody.innerHTML = "";
+                tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-3">Đang tải danh sách sách...</td></tr>`;
 
-                if (list.length === 0) {
-                    tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-3">Không tìm thấy đầu sách phù hợp.</td></tr>`;
-                    return;
+                try {
+                    const res = await fetch(`${urls.searchBooks}?searchValue=${encodeURIComponent(kw)}&onlyAvailable=${onlyAvailable}`);
+                    if (!res.ok) {
+                        tbody.innerHTML = `<tr><td colspan="6" class="text-center text-danger py-3">Không thể tải danh sách sách (HTTP ${res.status}).</td></tr>`;
+                        return;
+                    }
+                    const list = await res.json();
+                    tbody.innerHTML = "";
+
+                    if (!Array.isArray(list) || list.length === 0) {
+                        tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-3">Không tìm thấy đầu sách phù hợp.</td></tr>`;
+                        return;
+                    }
+
+                    list.forEach(b => {
+                        const inCart = draft.items.filter(x => x.bookId === b.bookId).length;
+                        const isOut = b.availableCopies <= 0;
+                        const dueText = b.nearestDueAt ? formatDateVN(b.nearestDueAt) : "-";
+                        const tr = document.createElement("tr");
+                        if (isOut) tr.classList.add("table-light", "text-muted");
+
+                        tr.innerHTML = `
+                            <td>
+                                <div class="fw-bold ${isOut ? 'text-secondary' : 'text-primary'}">${escapeHtml(b.title)}</div>
+                                <small class="text-muted">${escapeHtml(b.authorNames || '')}</small>
+                            </td>
+                            <td class="small">${b.locationSummary ? escapeHtml(b.locationSummary) : (isOut ? '<span class="fst-italic">Đang mượn hết</span>' : '-')}</td>
+                            <td class="small">${b.conditionSummary ? escapeHtml(b.conditionSummary) : '-'}</td>
+                            <td class="text-center">
+                                <span class="badge ${isOut ? 'bg-secondary' : 'bg-info text-dark'}">${b.availableCopies} / ${b.totalCopies}</span>
+                            </td>
+                            <td class="text-center small fw-semibold ${isOut && b.nearestDueAt ? 'text-primary' : ''}">
+                                ${dueText}
+                            </td>
+                            <td>
+                                <div class="input-group input-group-sm">
+                                    <input type="number" class="form-control qty-input" value="${isOut ? 0 : 1}" min="1" max="${Math.max(1, b.availableCopies)}" ${isOut ? 'disabled' : ''} />
+                                    <button type="button" class="btn ${isOut ? 'btn-secondary' : 'btn-success'} btn-add-book-stage1"
+                                            ${isOut ? 'disabled' : ''}>${isOut ? 'Hết sẵn' : 'Thêm'}</button>
+                                </div>
+                            </td>`;
+                        const addBtn = tr.querySelector(".btn-add-book-stage1");
+                        addBtn.dataset.id = b.bookId;
+                        addBtn.dataset.title = b.title || "";
+                        addBtn.dataset.loc = b.locationSummary || "";
+                        addBtn.dataset.avail = b.availableCopies;
+                        addBtn.dataset.incart = inCart;
+                        tbody.appendChild(tr);
+                    });
+                } catch (err) {
+                    console.error("loadBooksModal error:", err);
+                    tbody.innerHTML = `<tr><td colspan="6" class="text-center text-danger py-3">Lỗi khi tải danh sách sách. Vui lòng thử lại.</td></tr>`;
                 }
-
-                list.forEach(b => {
-                    const inCart = draft.items.filter(x => x.bookId === b.bookId).length;
-                    const isOut = b.availableCopies <= 0;
-                    const dueText = b.nearestDueAt ? formatDateVN(b.nearestDueAt) : "-";
-                    const tr = document.createElement("tr");
-                    if (isOut) tr.classList.add("table-light", "text-muted");
-
-                    tr.innerHTML = `
-                        <td>
-                            <div class="fw-bold ${isOut ? 'text-secondary' : 'text-primary'}">${b.title}</div>
-                            <small class="text-muted">${b.authorNames || ''}</small>
-                        </td>
-                        <td class="small">${b.locationSummary || (isOut ? '<span class="fst-italic">Đang mượn hết</span>' : '-')}</td>
-                        <td class="small">${b.conditionSummary || '-'}</td>
-                        <td class="text-center">
-                            <span class="badge ${isOut ? 'bg-secondary' : 'bg-info text-dark'}">${b.availableCopies} / ${b.totalCopies}</span>
-                        </td>
-                        <td class="text-center small fw-semibold ${isOut && b.nearestDueAt ? 'text-primary' : ''}">
-                            ${dueText}
-                        </td>
-                        <td>
-                            <div class="input-group input-group-sm">
-                                <input type="number" class="form-control qty-input" value="${isOut ? 0 : 1}" min="1" max="${Math.max(1, b.availableCopies)}" ${isOut ? 'disabled' : ''} />
-                                <button type="button" class="btn ${isOut ? 'btn-secondary' : 'btn-success'} btn-add-book-stage1"
-                                        data-id="${b.bookId}"
-                                        data-title="${b.title}"
-                                        data-loc="${b.locationSummary}"
-                                        data-avail="${b.availableCopies}"
-                                        data-incart="${inCart}"
-                                        ${isOut ? 'disabled' : ''}>${isOut ? 'Hết sẵn' : 'Thêm'}</button>
-                            </div>
-                        </td>`;
-                    tbody.appendChild(tr);
-                });
             }
 
             document.getElementById("btnOpenSelectBook").addEventListener("click", () => {
                 if (!currentMember) { alert("Vui lòng kiểm tra mã thẻ bạn đọc hợp lệ trước!"); return; }
                 if (draft.items.length >= getRemainingQuota()) { alert("Bạn đọc đã đạt giới hạn số sách được mượn!"); return; }
-                new bootstrap.Modal(document.getElementById("selectBookModal")).show();
+                bootstrap.Modal.getOrCreateInstance(document.getElementById("selectBookModal")).show();
                 loadBooksModal();
             });
             document.getElementById("btnSearchBookModal").addEventListener("click", loadBooksModal);
+            document.getElementById("txtSearchBookModal").addEventListener("keydown", e => {
+                if (e.key === "Enter") { e.preventDefault(); loadBooksModal(); }
+            });
             document.getElementById("chkOnlyAvailableBooks").addEventListener("change", loadBooksModal);
             document.querySelector("#bookModalTable tbody").addEventListener("click", e => {
                 const btn = e.target.closest(".btn-add-book-stage1");

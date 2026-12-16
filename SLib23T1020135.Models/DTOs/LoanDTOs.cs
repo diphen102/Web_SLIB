@@ -161,9 +161,8 @@ namespace SLib23T1020135.Models.DTOs
         public bool IsOverdue => ItemStatus == "Borrowed" && DueAt.Date < DateTime.Today;
         public int OverdueDays => IsOverdue ? (DateTime.Today - DueAt.Date).Days : 0;
 
-        /// <summary>Số tiền đã đền nếu báo mất (ưu tiên AcquisitionPrice, mặc định 100.000đ).</summary>
-        public decimal LostFineAmount =>
-            (AcquisitionPrice.HasValue && AcquisitionPrice.Value > 0) ? AcquisitionPrice.Value : 100000m;
+        /// <summary>Số tiền đền bù nếu báo mất (tính theo giá nhập và tình trạng sách lúc mượn).</summary>
+        public decimal LostFineAmount => LoanFinePolicy.CalcLostPenalty(AcquisitionPrice, CopyCondition);
 
         /// <summary>Được phép hoàn lại 80% nếu tìm lại sách mất trong vòng 21 ngày (3 tuần).</summary>
         public bool CanRecoverLost =>
@@ -206,24 +205,67 @@ namespace SLib23T1020135.Models.DTOs
             ? (DateTime.Today - DueAt.Date).Days
             : 0;
 
-        public decimal LostPenalty =>
-            (AcquisitionPrice.HasValue && AcquisitionPrice.Value > 0) ? AcquisitionPrice.Value : 100000m;
+        public decimal LostPenalty => LoanFinePolicy.CalcLostPenalty(AcquisitionPrice, BorrowCondition);
 
-        public decimal EstimatedFine
+        public decimal EstimatedFine => LoanFinePolicy.CalcEstimatedFine(
+            OverdueDays,
+            AcquisitionPrice,
+            BorrowCondition,
+            ReturnCondition,
+            IsLost);
+    }
+
+    /// <summary>
+    /// Quy tắc tính phạt chuẩn thư viện:
+    /// - Báo mất: đền theo giá nhập * hệ số tình trạng lúc mượn (New 100%, Good 80%, Fair 60%, Damaged 40%), tối thiểu 30.000đ, không cộng thêm tiền trễ hạn.
+    /// - Hư hỏng: tối thiểu 30.000đ hoặc 30% giá sách.
+    /// - Quá hạn: 5.000đ/ngày, tổng phạt (khi không mất) không vượt quá mức đền mất sách.
+    /// </summary>
+    public static class LoanFinePolicy
+    {
+        public static decimal GetBasePrice(decimal? acquisitionPrice)
+            => (acquisitionPrice.HasValue && acquisitionPrice.Value > 0) ? acquisitionPrice.Value : 100000m;
+
+        public static decimal GetConditionFactor(string? condition) => condition switch
         {
-            get
-            {
-                decimal fine = OverdueDays * 5000m;
-                if (IsLost)
-                {
-                    fine += LostPenalty;
-                }
-                else if (ReturnCondition == "Damaged" && BorrowCondition != "Damaged")
-                {
-                    fine += 30000m;
-                }
-                return fine;
-            }
+            "New" => 1.0m,
+            "Good" => 0.8m,
+            "Fair" => 0.6m,
+            "Damaged" => 0.4m,
+            _ => 0.8m
+        };
+
+        private static decimal RoundToThousand(decimal amount)
+            => Math.Round(amount / 1000m, MidpointRounding.AwayFromZero) * 1000m;
+
+        public static decimal CalcLostPenalty(decimal? acquisitionPrice, string? borrowCondition)
+        {
+            decimal raw = GetBasePrice(acquisitionPrice) * GetConditionFactor(borrowCondition);
+            return Math.Max(30000m, RoundToThousand(raw));
+        }
+
+        public static decimal CalcDamagePenalty(decimal? acquisitionPrice)
+        {
+            decimal raw = GetBasePrice(acquisitionPrice) * 0.3m;
+            return Math.Max(30000m, RoundToThousand(raw));
+        }
+
+        public static decimal CalcEstimatedFine(
+            int overdueDays,
+            decimal? acquisitionPrice,
+            string? borrowCondition,
+            string? returnCondition,
+            bool isLost)
+        {
+            decimal lostPenalty = CalcLostPenalty(acquisitionPrice, borrowCondition);
+            if (isLost)
+                return lostPenalty;
+
+            decimal fine = Math.Max(0, overdueDays) * 5000m;
+            if (returnCondition == "Damaged" && borrowCondition != "Damaged")
+                fine += CalcDamagePenalty(acquisitionPrice);
+
+            return Math.Min(fine, lostPenalty);
         }
     }
 

@@ -6,7 +6,7 @@
 <div class="card shadow-sm border-0 mb-3">
     <div class="card-body p-3">
         <div class="row g-2 align-items-end">
-            <div class="col-md-4">
+            <div class="col-lg-3 col-md-6">
                 <label class="form-label small fw-bold mb-1">1. Quét / nhập Barcode sách</label>
                 <div class="input-group input-group-sm">
                     <input type="text" id="txtScanBarcode" class="form-control" placeholder="Quét mã vạch sách..." autofocus />
@@ -15,18 +15,27 @@
                     </button>
                 </div>
             </div>
-            <div class="col-md-4">
+            <div class="col-lg-3 col-md-6">
                 <label class="form-label small fw-bold mb-1">2. Tra theo Mã thẻ bạn đọc</label>
                 <div class="input-group input-group-sm">
                     <input type="text" id="txtMemberCode" class="form-control" placeholder="Nhập mã thẻ bạn đọc..." value="@initialMemberCode" />
                     <button type="button" id="btnFindMember" class="btn btn-info text-white">
-                        <i class="bi bi-person-search me-1"></i> Tải sách mượn
+                        <i class="bi bi-person-search me-1"></i> Tải
                     </button>
                 </div>
             </div>
-            <div class="col-md-4 text-md-end">
-                <button type="button" id="btnBrowseBorrowed" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#browseBorrowedModal">
-                    <i class="bi bi-list-ul me-1"></i> Chọn từ DS tất cả sách đang mượn
+            <div class="col-lg-3 col-md-6">
+                <label class="form-label small fw-bold mb-1">3. Tra theo Mã phiếu mượn</label>
+                <div class="input-group input-group-sm">
+                    <input type="text" id="txtLoanCode" class="form-control" placeholder="Nhập mã phiếu (PM... / LN...)..." />
+                    <button type="button" id="btnFindLoan" class="btn btn-secondary">
+                        <i class="bi bi-receipt me-1"></i> Tải
+                    </button>
+                </div>
+            </div>
+            <div class="col-lg-3 col-md-6 text-lg-end">
+                <button type="button" id="btnBrowseBorrowed" class="btn btn-sm btn-outline-secondary w-100 w-lg-auto" data-bs-toggle="modal" data-bs-target="#browseBorrowedModal">
+                    <i class="bi bi-list-ul me-1"></i> Chọn từ DS đang mượn
                 </button>
             </div>
         </div>
@@ -81,6 +90,9 @@
                 <button type="button" id="btnExtendSelected" class="btn btn-sm btn-outline-primary text-nowrap">
                     <i class="bi bi-calendar-plus me-1"></i> Gia hạn các cuốn đã chọn
                 </button>
+                <button type="button" id="btnRemoveSelected" class="btn btn-sm btn-outline-danger text-nowrap">
+                    <i class="bi bi-trash me-1"></i> Xóa các cuốn đã chọn
+                </button>
             </div>
 
             <button type="button" id="btnConfirmReturn" class="btn btn-success fw-semibold">
@@ -129,28 +141,48 @@
             const urls = {
                 byBarcode: '@Url.Action("LookupByBarcode", "Returns")',
                 byMember: '@Url.Action("LookupByMember", "Returns")',
+                byLoanCode: '@Url.Action("LookupByLoanCode", "Returns")',
                 listAll: '@Url.Action("ListAllBorrowed", "Returns")',
                 extend: '@Url.Action("ExtendSelected", "Returns")',
                 processReturn: '@Url.Action("ProcessReturn", "Returns")'
             };
 
             const condRank = { "New": 4, "Good": 3, "Fair": 2, "Damaged": 1 };
+            const condFactor = { "New": 1.0, "Good": 0.8, "Fair": 0.6, "Damaged": 0.4 };
             let cart = [];
 
+            function roundToThousand(amount) {
+                return Math.round(amount / 1000) * 1000;
+            }
+
             function calcFine(item) {
-                let fine = (item.overdueDays || 0) * 5000;
+                const basePrice = (item.acquisitionPrice && item.acquisitionPrice > 0) ? item.acquisitionPrice : 100000;
+                const factor = condFactor[item.borrowCondition] ?? 0.8;
+                const lostPenalty = Math.max(30000, roundToThousand(basePrice * factor));
+
                 if (item.isLost) {
-                    const lostPenalty = (item.acquisitionPrice && item.acquisitionPrice > 0) ? item.acquisitionPrice : 100000;
-                    fine += lostPenalty;
-                } else if (item.returnCondition === "Damaged" && item.borrowCondition !== "Damaged") {
-                    fine += 30000;
+                    return lostPenalty;
                 }
-                return fine;
+
+                let fine = Math.max(0, item.overdueDays || 0) * 5000;
+                if (item.returnCondition === "Damaged" && item.borrowCondition !== "Damaged") {
+                    fine += Math.max(30000, roundToThousand(basePrice * 0.3));
+                }
+                return Math.min(fine, lostPenalty);
             }
 
             function formatDateVN(iso) {
                 const d = new Date(iso);
                 return isNaN(d) ? "-" : d.toLocaleDateString('vi-VN');
+            }
+
+            function escapeHtml(str) {
+                return String(str ?? "")
+                    .replace(/&/g, "&amp;")
+                    .replace(/</g, "&lt;")
+                    .replace(/>/g, "&gt;")
+                    .replace(/"/g, "&quot;")
+                    .replace(/'/g, "&#39;");
             }
 
             function updateSummary() {
@@ -210,19 +242,19 @@
                         <td class="text-center align-middle">
                             <input type="checkbox" class="form-check-input m-0 align-middle row-select" data-idx="${idx}" ${item.isSelected ? "checked" : ""} />
                         </td>
-                        <td class="small fw-semibold">${item.loanCode}</td>
+                        <td class="small fw-semibold">${escapeHtml(item.loanCode)}</td>
                         <td class="small">
-                            <div class="fw-semibold">${item.memberName}</div>
-                            <span class="text-muted">${item.memberCode}</span>
+                            <div class="fw-semibold">${escapeHtml(item.memberName)}</div>
+                            <span class="text-muted">${escapeHtml(item.memberCode)}</span>
                             ${cardBadge}
                         </td>
-                        <td class="fw-bold text-primary">${item.barcode}</td>
-                        <td class="small fw-semibold">${item.bookTitle}</td>
+                        <td class="fw-bold text-primary">${escapeHtml(item.barcode)}</td>
+                        <td class="small fw-semibold">${escapeHtml(item.bookTitle)}</td>
                         <td class="text-center small ${item.overdueDays > 0 ? 'text-danger fw-bold' : ''}">
                             ${formatDateVN(item.dueAt)}
                             ${item.overdueDays > 0 ? `<div>(Trễ ${item.overdueDays} ngày)</div>` : ''}
                         </td>
-                        <td class="text-center"><span class="badge bg-secondary">${item.borrowCondition}</span></td>
+                        <td class="text-center"><span class="badge bg-secondary">${escapeHtml(item.borrowCondition)}</span></td>
                         <td>
                             <select class="form-select form-select-sm row-cond" data-idx="${idx}" ${item.isLost ? "disabled" : ""}>
                                 ${optionsHtml}
@@ -233,7 +265,7 @@
                         </td>
                         <td class="text-end fw-bold ${fine > 0 ? 'text-danger' : ''}">${fine.toLocaleString('vi-VN')}</td>
                         <td>
-                            <input type="text" class="form-control form-control-sm row-note" data-idx="${idx}" value="${item.notes || ''}" placeholder="Ghi chú..." />
+                            <input type="text" class="form-control form-control-sm row-note" data-idx="${idx}" value="${escapeHtml(item.notes || '')}" placeholder="Ghi chú..." />
                         </td>
                         <td class="text-center">
                             <button type="button" class="btn btn-xs btn-outline-danger py-0 px-1 row-remove" data-idx="${idx}">
@@ -285,6 +317,22 @@
                 if (added === 0) alert("Tất cả sách đang mượn của bạn đọc này đã có sẵn trong danh sách.");
             }
 
+            async function lookupLoanCode() {
+                const input = document.getElementById("txtLoanCode");
+                const loanCode = input.value.trim();
+                if (!loanCode) return;
+
+                const res = await fetch(`${urls.byLoanCode}?loanCode=${encodeURIComponent(loanCode)}`);
+                const data = await res.json();
+                if (!data.found) { alert(data.message); input.select(); return; }
+
+                let added = 0;
+                data.items.forEach(it => { if (addToCart(it)) added++; });
+                renderTable();
+                if (added === 0) alert("Tất cả sách đang mượn của phiếu này đã có sẵn trong danh sách.");
+                input.value = "";
+            }
+
             document.getElementById("btnAddBarcode").addEventListener("click", lookupBarcode);
             document.getElementById("txtScanBarcode").addEventListener("keydown", e => {
                 if (e.key === "Enter") { e.preventDefault(); lookupBarcode(); }
@@ -292,6 +340,10 @@
             document.getElementById("btnFindMember").addEventListener("click", () => lookupMember());
             document.getElementById("txtMemberCode").addEventListener("keydown", e => {
                 if (e.key === "Enter") { e.preventDefault(); lookupMember(); }
+            });
+            document.getElementById("btnFindLoan").addEventListener("click", lookupLoanCode);
+            document.getElementById("txtLoanCode").addEventListener("keydown", e => {
+                if (e.key === "Enter") { e.preventDefault(); lookupLoanCode(); }
             });
 
             // Modal tất cả sách đang mượn
@@ -306,14 +358,15 @@
                 items.filter(x => !existingIds.has(x.loanItemId)).forEach(it => {
                     const tr = document.createElement("tr");
                     tr.innerHTML = `
-                        <td class="small fw-semibold">${it.loanCode}</td>
-                        <td class="small">${it.memberName} (${it.memberCode})</td>
-                        <td class="fw-bold text-primary">${it.barcode}</td>
-                        <td>${it.bookTitle}</td>
+                        <td class="small fw-semibold">${escapeHtml(it.loanCode)}</td>
+                        <td class="small">${escapeHtml(it.memberName)} (${escapeHtml(it.memberCode)})</td>
+                        <td class="fw-bold text-primary">${escapeHtml(it.barcode)}</td>
+                        <td>${escapeHtml(it.bookTitle)}</td>
                         <td class="text-center small ${it.overdueDays > 0 ? 'text-danger fw-bold' : ''}">${formatDateVN(it.dueAt)}</td>
                         <td class="text-center">
-                            <button type="button" class="btn btn-sm btn-success btn-pick-borrowed" data-item='${JSON.stringify(it)}'>Thêm</button>
+                            <button type="button" class="btn btn-sm btn-success btn-pick-borrowed">Thêm</button>
                         </td>`;
+                    tr.querySelector(".btn-pick-borrowed").dataset.item = JSON.stringify(it);
                     tbody.appendChild(tr);
                 });
             }
@@ -357,6 +410,17 @@
                 const btn = e.target.closest(".row-remove");
                 if (!btn) return;
                 cart.splice(parseInt(btn.dataset.idx), 1);
+                renderTable();
+            });
+
+            // Xóa hàng loạt các sách đã chọn khỏi danh sách chờ
+            document.getElementById("btnRemoveSelected").addEventListener("click", () => {
+                const selectedCount = cart.filter(x => x.isSelected).length;
+                if (selectedCount === 0) {
+                    alert("Vui lòng chọn ít nhất 1 cuốn sách để xóa khỏi danh sách!");
+                    return;
+                }
+                cart = cart.filter(x => !x.isSelected);
                 renderTable();
             });
 

@@ -232,50 +232,19 @@ namespace SLib23T1020135.DataLayer.SQLServer
         public async Task<IEnumerable<BookAvailabilityDTO>> SearchAvailableBooksAsync(string searchValue = "", bool onlyAvailable = true)
         {
             using var connection = _dbHelper.GetConnection();
-            const string sql = @"
+            bool hasSearch = !string.IsNullOrWhiteSpace(searchValue);
+            string searchPattern = hasSearch ? $"%{searchValue.Trim()}%" : "%%";
+
+            const string booksSql = @"
                 SELECT TOP 200
                        b.BookId,
                        b.ISBN,
                        b.Title,
-                       ISNULL((
-                           SELECT STRING_AGG(a.AuthorName, ', ') WITHIN GROUP (ORDER BY ba.AuthorOrder)
-                           FROM BookAuthors ba
-                           INNER JOIN Authors a ON ba.AuthorId = a.AuthorId
-                           WHERE ba.BookId = b.BookId
-                       ), N'') AS AuthorNames,
-                       (SELECT COUNT(1) FROM BookCopies cp WHERE cp.BookId = b.BookId) AS TotalCopies,
-                       (SELECT COUNT(1) FROM BookCopies cp WHERE cp.BookId = b.BookId AND cp.CopyStatus = 'Available') AS AvailableCopies,
-                       ISNULL((
-                           SELECT STRING_AGG(t.LocLabel, ', ') WITHIN GROUP (ORDER BY t.LocLabel)
-                           FROM (
-                               SELECT ISNULL(NULLIF(LTRIM(RTRIM(loc.LocationName)), N''), N'Chưa xếp kệ')
-                                      + N' (' + CAST(COUNT(1) AS NVARCHAR(10)) + N')' AS LocLabel
-                               FROM BookCopies cp2
-                               LEFT JOIN Locations loc ON cp2.LocationId = loc.LocationId
-                               WHERE cp2.BookId = b.BookId AND cp2.CopyStatus = 'Available'
-                               GROUP BY ISNULL(NULLIF(LTRIM(RTRIM(loc.LocationName)), N''), N'Chưa xếp kệ')
-                           ) t
-                       ), N'') AS LocationSummary,
-                       ISNULL((
-                           SELECT STRING_AGG(t.CondLabel, ', ')
-                           FROM (
-                               SELECT ISNULL(NULLIF(LTRIM(RTRIM(cp2.CopyCondition)), ''), 'Good')
-                                      + ': ' + CAST(COUNT(1) AS NVARCHAR(10)) AS CondLabel
-                               FROM BookCopies cp2
-                               WHERE cp2.BookId = b.BookId AND cp2.CopyStatus = 'Available'
-                               GROUP BY ISNULL(NULLIF(LTRIM(RTRIM(cp2.CopyCondition)), ''), 'Good')
-                           ) t
-                       ), N'') AS ConditionSummary,
-                       (
-                           SELECT MIN(li.DueAt)
-                           FROM LoanItems li
-                           INNER JOIN BookCopies cp3 ON li.BookCopyId = cp3.BookCopyId
-                           WHERE cp3.BookId = b.BookId AND li.ItemStatus = 'Borrowed'
-                       ) AS NearestDueAt
+                       COUNT(cp.BookCopyId) AS TotalCopies,
+                       SUM(CASE WHEN cp.CopyStatus = 'Available' THEN 1 ELSE 0 END) AS AvailableCopies
                 FROM Books b
+                INNER JOIN BookCopies cp ON cp.BookId = b.BookId
                 WHERE b.IsActive = 1
-                  AND EXISTS (SELECT 1 FROM BookCopies cp WHERE cp.BookId = b.BookId)
-                  AND (@OnlyAvailable = 0 OR EXISTS (SELECT 1 FROM BookCopies cp WHERE cp.BookId = b.BookId AND cp.CopyStatus = 'Available'))
                   AND (@HasSearch = 0
                        OR b.Title LIKE @SearchValue
                        OR b.Subtitle LIKE @SearchValue
@@ -285,16 +254,79 @@ namespace SLib23T1020135.DataLayer.SQLServer
                            INNER JOIN Authors a ON ba.AuthorId = a.AuthorId
                            WHERE ba.BookId = b.BookId AND a.AuthorName LIKE @SearchValue
                        ))
+                GROUP BY b.BookId, b.ISBN, b.Title
+                HAVING (@OnlyAvailable = 0 OR SUM(CASE WHEN cp.CopyStatus = 'Available' THEN 1 ELSE 0 END) > 0)
                 ORDER BY
-                    CASE WHEN @OnlyAvailable = 0 AND (SELECT COUNT(1) FROM BookCopies cp WHERE cp.BookId = b.BookId AND cp.CopyStatus = 'Available') = 0 THEN 0 ELSE 1 END ASC,
+                    CASE WHEN @OnlyAvailable = 0 AND SUM(CASE WHEN cp.CopyStatus = 'Available' THEN 1 ELSE 0 END) = 0 THEN 0 ELSE 1 END ASC,
                     b.Title ASC;";
 
-            return await connection.QueryAsync<BookAvailabilityDTO>(sql, new
+            var books = (await connection.QueryAsync<BookAvailabilityDTO>(booksSql, new
             {
                 OnlyAvailable = onlyAvailable,
-                HasSearch = !string.IsNullOrWhiteSpace(searchValue),
-                SearchValue = $"%{searchValue?.Trim()}%"
-            });
+                HasSearch = hasSearch,
+                SearchValue = searchPattern
+            })).ToList();
+
+            if (books.Count == 0)
+                return books;
+
+            var bookIds = books.Select(b => b.BookId).ToArray();
+
+            const string detailsSql = @"
+                SELECT ba.BookId, a.AuthorName
+                FROM BookAuthors ba
+                INNER JOIN Authors a ON ba.AuthorId = a.AuthorId
+                WHERE ba.BookId IN @BookIds
+                ORDER BY ba.BookId, ba.AuthorOrder;
+
+                SELECT cp.BookId,
+                       ISNULL(NULLIF(LTRIM(RTRIM(loc.LocationName)), N''), N'Chưa xếp kệ') AS LocationName,
+                       ISNULL(NULLIF(LTRIM(RTRIM(cp.CopyCondition)), ''), 'Good') AS CopyCondition
+                FROM BookCopies cp
+                LEFT JOIN Locations loc ON cp.LocationId = loc.LocationId
+                WHERE cp.BookId IN @BookIds AND cp.CopyStatus = 'Available';
+
+                SELECT cp.BookId, MIN(li.DueAt) AS NearestDueAt
+                FROM LoanItems li
+                INNER JOIN BookCopies cp ON li.BookCopyId = cp.BookCopyId
+                WHERE cp.BookId IN @BookIds AND li.ItemStatus = 'Borrowed'
+                GROUP BY cp.BookId;";
+
+            using var multi = await connection.QueryMultipleAsync(detailsSql, new { BookIds = bookIds });
+            var authorRows = (await multi.ReadAsync<(int BookId, string AuthorName)>()).ToList();
+            var copyRows = (await multi.ReadAsync<(int BookId, string LocationName, string CopyCondition)>()).ToList();
+            var dueRows = (await multi.ReadAsync<(int BookId, DateTime? NearestDueAt)>()).ToDictionary(x => x.BookId, x => x.NearestDueAt);
+
+            var authorsByBook = authorRows
+                .GroupBy(x => x.BookId)
+                .ToDictionary(g => g.Key, g => string.Join(", ", g.Select(x => x.AuthorName)));
+
+            var copiesByBook = copyRows
+                .GroupBy(x => x.BookId)
+                .ToDictionary(g => g.Key, g => g.ToList());
+
+            foreach (var b in books)
+            {
+                if (authorsByBook.TryGetValue(b.BookId, out var authors))
+                    b.AuthorNames = authors;
+
+                if (copiesByBook.TryGetValue(b.BookId, out var cps))
+                {
+                    b.LocationSummary = string.Join(", ", cps
+                        .GroupBy(c => c.LocationName)
+                        .OrderBy(g => g.Key, StringComparer.CurrentCultureIgnoreCase)
+                        .Select(g => $"{g.Key} ({g.Count()})"));
+
+                    b.ConditionSummary = string.Join(", ", cps
+                        .GroupBy(c => c.CopyCondition)
+                        .Select(g => $"{g.Key}: {g.Count()}"));
+                }
+
+                if (dueRows.TryGetValue(b.BookId, out var dueAt))
+                    b.NearestDueAt = dueAt;
+            }
+
+            return books;
         }
 
         public async Task<IEnumerable<BookCopyLookupDTO>> ListAvailableCopiesByBookAsync(int bookId)
@@ -420,7 +452,8 @@ namespace SLib23T1020135.DataLayer.SQLServer
         public async Task<IEnumerable<ActiveBorrowedItemDTO>> ListActiveBorrowedItemsAsync(
             string? barcode = null,
             string? memberCode = null,
-            string? searchValue = null)
+            string? searchValue = null,
+            string? loanCode = null)
         {
             using var connection = _dbHelper.GetConnection();
             var sql = @"
@@ -460,6 +493,11 @@ namespace SLib23T1020135.DataLayer.SQLServer
             {
                 sql += " AND m.MemberCode = @MemberCode";
                 parameters.Add("MemberCode", memberCode.Trim());
+            }
+            if (!string.IsNullOrWhiteSpace(loanCode))
+            {
+                sql += " AND l.LoanCode = @LoanCode";
+                parameters.Add("LoanCode", loanCode.Trim());
             }
             if (!string.IsNullOrWhiteSpace(searchValue))
             {
