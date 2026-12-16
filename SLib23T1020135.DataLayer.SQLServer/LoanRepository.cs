@@ -288,8 +288,11 @@ namespace SLib23T1020135.DataLayer.SQLServer
 
                 SELECT cp.BookId, MIN(li.DueAt) AS NearestDueAt
                 FROM LoanItems li
+                INNER JOIN Loans l ON li.LoanId = l.LoanId
                 INNER JOIN BookCopies cp ON li.BookCopyId = cp.BookCopyId
-                WHERE cp.BookId IN @BookIds AND li.ItemStatus = 'Borrowed'
+                WHERE cp.BookId IN @BookIds
+                  AND l.LoanStatus = 'Active'
+                  AND li.ItemStatus = 'Borrowed'
                 GROUP BY cp.BookId;";
 
             using var multi = await connection.QueryMultipleAsync(detailsSql, new { BookIds = bookIds });
@@ -403,7 +406,12 @@ namespace SLib23T1020135.DataLayer.SQLServer
 
                 const string checkBorrowedSql = @"
                     SELECT CASE WHEN EXISTS (
-                        SELECT 1 FROM LoanItems WHERE BookCopyId = @BookCopyId AND ItemStatus = 'Borrowed'
+                        SELECT 1
+                        FROM LoanItems li
+                        INNER JOIN Loans l ON li.LoanId = l.LoanId
+                        WHERE li.BookCopyId = @BookCopyId
+                          AND l.LoanStatus = 'Active'
+                          AND li.ItemStatus = 'Borrowed'
                     ) THEN 1 ELSE 0 END;";
 
                 const string updateCopySql = @"
@@ -648,6 +656,17 @@ namespace SLib23T1020135.DataLayer.SQLServer
                     WHERE BookCopyId IN (
                         SELECT BookCopyId FROM LoanItems WHERE LoanId = @LoanId AND ItemStatus = 'Borrowed'
                     );", new { LoanId = loanId }, transaction);
+
+                await connection.ExecuteAsync(@"
+                    UPDATE LoanItems
+                    SET ItemStatus = 'Returned',
+                        ReturnedAt = GETDATE(),
+                        Notes = CASE
+                                    WHEN Notes IS NULL OR Notes = '' THEN N'[Phiếu đã hủy]'
+                                    ELSE Notes + N' | [Phiếu đã hủy]'
+                                END
+                    WHERE LoanId = @LoanId AND ItemStatus = 'Borrowed';",
+                    new { LoanId = loanId }, transaction);
 
                 await connection.ExecuteAsync(@"
                     UPDATE Loans

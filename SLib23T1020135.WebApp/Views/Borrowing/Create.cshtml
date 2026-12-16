@@ -165,6 +165,7 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body">
+                <div id="bookModalNotice" class="alert alert-success py-2 px-3 small mb-2 d-none"></div>
                 <div class="d-flex justify-content-between align-items-center mb-3 gap-3 flex-wrap">
                     <div class="input-group flex-grow-1">
                         <input type="text" id="txtSearchBookModal" class="form-control" placeholder="Tìm theo tên sách, ISBN hoặc tên tác giả..." />
@@ -190,6 +191,12 @@
                         <tbody></tbody>
                     </table>
                 </div>
+            </div>
+            <div class="modal-footer justify-content-between py-2">
+                <div class="small text-muted">
+                    Đã chọn vào giỏ: <strong id="lblModalQuota" class="text-primary">0 / 0</strong> cuốn
+                </div>
+                <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Xong / Đóng</button>
             </div>
         </div>
     </div>
@@ -426,14 +433,19 @@
 
                     list.forEach(b => {
                         const inCart = draft.items.filter(x => x.bookId === b.bookId).length;
+                        const remainingForBook = Math.max(0, b.availableCopies - inCart);
                         const isOut = b.availableCopies <= 0;
+                        const isMaxed = !isOut && remainingForBook <= 0;
                         const dueText = b.nearestDueAt ? formatDateVN(b.nearestDueAt) : "-";
                         const tr = document.createElement("tr");
                         if (isOut) tr.classList.add("table-light", "text-muted");
 
                         tr.innerHTML = `
                             <td>
-                                <div class="fw-bold ${isOut ? 'text-secondary' : 'text-primary'}">${escapeHtml(b.title)}</div>
+                                <div class="fw-bold ${isOut ? 'text-secondary' : 'text-primary'}">
+                                    ${escapeHtml(b.title)}
+                                    ${inCart > 0 ? `<span class="badge bg-success ms-1 row-incart-badge">Đã chọn: ${inCart}</span>` : `<span class="badge bg-success ms-1 row-incart-badge d-none"></span>`}
+                                </div>
                                 <small class="text-muted">${escapeHtml(b.authorNames || '')}</small>
                             </td>
                             <td class="small">${b.locationSummary ? escapeHtml(b.locationSummary) : (isOut ? '<span class="fst-italic">Đang mượn hết</span>' : '-')}</td>
@@ -446,9 +458,9 @@
                             </td>
                             <td>
                                 <div class="input-group input-group-sm">
-                                    <input type="number" class="form-control qty-input" value="${isOut ? 0 : 1}" min="1" max="${Math.max(1, b.availableCopies)}" ${isOut ? 'disabled' : ''} />
-                                    <button type="button" class="btn ${isOut ? 'btn-secondary' : 'btn-success'} btn-add-book-stage1"
-                                            ${isOut ? 'disabled' : ''}>${isOut ? 'Hết sẵn' : 'Thêm'}</button>
+                                    <input type="number" class="form-control qty-input" value="${remainingForBook > 0 ? 1 : 0}" min="1" max="${Math.max(1, remainingForBook)}" ${isOut || isMaxed ? 'disabled' : ''} />
+                                    <button type="button" class="btn ${isOut ? 'btn-secondary' : (isMaxed ? 'btn-outline-success' : 'btn-success')} btn-add-book-stage1"
+                                            ${isOut || isMaxed ? 'disabled' : ''}>${isOut ? 'Hết sẵn' : (isMaxed ? 'Đã đủ' : 'Thêm')}</button>
                                 </div>
                             </td>`;
                         const addBtn = tr.querySelector(".btn-add-book-stage1");
@@ -465,9 +477,15 @@
                 }
             }
 
+            function updateModalQuota() {
+                document.getElementById("lblModalQuota").textContent = `${draft.items.length} / ${getRemainingQuota()}`;
+            }
+
             document.getElementById("btnOpenSelectBook").addEventListener("click", () => {
                 if (!currentMember) { alert("Vui lòng kiểm tra mã thẻ bạn đọc hợp lệ trước!"); return; }
                 if (draft.items.length >= getRemainingQuota()) { alert("Bạn đọc đã đạt giới hạn số sách được mượn!"); return; }
+                document.getElementById("bookModalNotice").classList.add("d-none");
+                updateModalQuota();
                 bootstrap.Modal.getOrCreateInstance(document.getElementById("selectBookModal")).show();
                 loadBooksModal();
             });
@@ -479,7 +497,9 @@
             document.querySelector("#bookModalTable tbody").addEventListener("click", e => {
                 const btn = e.target.closest(".btn-add-book-stage1");
                 if (!btn) return;
-                const qty = parseInt(btn.closest("tr").querySelector(".qty-input").value) || 1;
+                const tr = btn.closest("tr");
+                const qtyInput = tr.querySelector(".qty-input");
+                const qty = parseInt(qtyInput.value) || 1;
                 const bookId = parseInt(btn.dataset.id);
                 const avail = parseInt(btn.dataset.avail);
                 const inCart = draft.items.filter(x => x.bookId === bookId).length;
@@ -508,7 +528,35 @@
                     });
                 }
                 renderCart();
-                bootstrap.Modal.getInstance(document.getElementById("selectBookModal")).hide();
+                updateModalQuota();
+
+                // Cập nhật trạng thái dòng vừa thêm ngay trong modal (không đóng modal)
+                const newInCart = inCart + qty;
+                const remainingForBook = Math.max(0, avail - newInCart);
+                btn.dataset.incart = newInCart;
+
+                const badge = tr.querySelector(".row-incart-badge");
+                if (badge) {
+                    badge.textContent = `Đã chọn: ${newInCart}`;
+                    badge.classList.remove("d-none");
+                }
+
+                if (remainingForBook <= 0) {
+                    qtyInput.value = 0;
+                    qtyInput.disabled = true;
+                    btn.disabled = true;
+                    btn.className = "btn btn-outline-success btn-add-book-stage1";
+                    btn.textContent = "Đã đủ";
+                } else {
+                    qtyInput.max = remainingForBook;
+                    if (parseInt(qtyInput.value) > remainingForBook) {
+                        qtyInput.value = remainingForBook;
+                    }
+                }
+
+                const notice = document.getElementById("bookModalNotice");
+                notice.textContent = `Đã thêm "${btn.dataset.title}" (${qty} cuốn) vào giỏ. (Đang chọn ${draft.items.length}/${remainingQuota} cuốn)`;
+                notice.classList.remove("d-none");
             });
 
             // Giai đoạn 2 - Cách 1: Quét Barcode
