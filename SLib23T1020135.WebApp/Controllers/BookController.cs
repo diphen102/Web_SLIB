@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using SLib23T1020135.BusinessLayer;
 using SLib23T1020135.Models.DTOs;
 using SLib23T1020135.Models.Entities;
+using SLib23T1020135.WebApp.AppCodes;
 using System;
 using System.Text.Json;
 using System.Threading.Tasks;
@@ -99,7 +100,7 @@ namespace SLib23T1020135.WebApp.Controllers
             }
             catch (Exception ex)
             {
-                ModelState.AddModelError(string.Empty, ex.Message);
+                ModelState.AddModelError(string.Empty, ErrorMessageHelper.ToVietnamese(ex));
                 ViewBag.Title = "Bổ sung đầu sách mới";
                 ViewBag.Publishers = await _publisherService.ListAsync();
                 ViewBag.Languages = await _languageService.ListAsync();
@@ -150,7 +151,7 @@ namespace SLib23T1020135.WebApp.Controllers
             }
             catch (Exception ex)
             {
-                ModelState.AddModelError(string.Empty, ex.Message);
+                ModelState.AddModelError(string.Empty, ErrorMessageHelper.ToVietnamese(ex));
                 ViewBag.Title = "Cập nhật thông tin đầu sách";
                 await LoadEditDataAsync(data.BookId);
                 return View(data);
@@ -167,7 +168,7 @@ namespace SLib23T1020135.WebApp.Controllers
             }
             catch (Exception ex)
             {
-                TempData["ErrorMessage"] = ex.Message;
+                TempData["ErrorMessage"] = ErrorMessageHelper.ToVietnamese(ex);
             }
             return RedirectToAction("Index");
         }
@@ -184,7 +185,7 @@ namespace SLib23T1020135.WebApp.Controllers
             }
             catch (Exception ex)
             {
-                TempData["ErrorMessage"] = ex.Message;
+                TempData["ErrorMessage"] = ErrorMessageHelper.ToVietnamese(ex);
             }
             return RedirectToAction("Edit", new { id = bookId });
         }
@@ -199,7 +200,7 @@ namespace SLib23T1020135.WebApp.Controllers
             }
             catch (Exception ex)
             {
-                TempData["ErrorMessage"] = ex.Message;
+                TempData["ErrorMessage"] = ErrorMessageHelper.ToVietnamese(ex);
             }
             return RedirectToAction("Edit", new { id = bookId });
         }
@@ -239,7 +240,7 @@ namespace SLib23T1020135.WebApp.Controllers
             }
             catch (Exception ex)
             {
-                TempData["ErrorMessage"] = ex.Message;
+                TempData["ErrorMessage"] = ErrorMessageHelper.ToVietnamese(ex);
             }
             return RedirectToAction("Copies", new { id = data.BookId });
         }
@@ -266,7 +267,7 @@ namespace SLib23T1020135.WebApp.Controllers
             }
             catch (Exception ex)
             {
-                TempData["ErrorMessage"] = ex.Message;
+                TempData["ErrorMessage"] = ErrorMessageHelper.ToVietnamese(ex);
             }
             return RedirectToAction("Copies", new { id = bookId });
         }
@@ -300,7 +301,7 @@ namespace SLib23T1020135.WebApp.Controllers
             }
             catch (Exception ex)
             {
-                TempData["ErrorMessage"] = ex.Message;
+                TempData["ErrorMessage"] = ErrorMessageHelper.ToVietnamese(ex);
             }
             return RedirectToAction("Copies", new { id = bookId });
         }
@@ -315,7 +316,7 @@ namespace SLib23T1020135.WebApp.Controllers
             }
             catch (Exception ex)
             {
-                TempData["ErrorMessage"] = ex.Message;
+                TempData["ErrorMessage"] = ErrorMessageHelper.ToVietnamese(ex);
             }
             return RedirectToAction("Copies", new { id = bookId });
         }
@@ -366,7 +367,7 @@ namespace SLib23T1020135.WebApp.Controllers
             catch (Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine($"[Lỗi LookupIsbn]: {ex.Message}");
-                return Json(new { success = false, message = $"Không thể tra cứu ISBN: {ex.Message}" });
+                return Json(new { success = false, message = ErrorMessageHelper.ToVietnamese(ex) });
             }
         }
 

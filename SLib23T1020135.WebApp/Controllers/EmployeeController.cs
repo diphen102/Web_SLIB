@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Mvc;
 using SLib23T1020135.BusinessLayer;
 using SLib23T1020135.Models.Entities;
+using SLib23T1020135.WebApp.AppCodes;
 
 namespace SLib23T1020135.WebApp.Controllers;
 [Authorize]
@@ -96,7 +97,7 @@ public class EmployeeController(EmployeeService _employeeService) : Controller
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"[LỖI HỆ THỐNG - SaveData Nhân viên]: {ex.Message}");
-            ModelState.AddModelError(string.Empty, ex.Message);
+            ModelState.AddModelError(string.Empty, ErrorMessageHelper.ToVietnamese(ex));
             ViewBag.Title = data.EmployeeId == 0 ? "Bổ sung nhân viên mới" : "Cập nhật thông tin nhân viên";
             return View("Edit", data);
         }
@@ -116,7 +117,7 @@ public class EmployeeController(EmployeeService _employeeService) : Controller
         catch (InvalidOperationException ex)
         {
             System.Diagnostics.Debug.WriteLine($"[CẢNH BÁO NGHIỆP VỤ - Đổi trạng thái Nhân viên ID {id}]: {ex.Message}");
-            TempData["ErrorMessage"] = ex.Message;
+            TempData["ErrorMessage"] = ErrorMessageHelper.ToVietnamese(ex);
             return RedirectToAction("Index");
         }
         catch (Exception ex)
@@ -158,7 +159,7 @@ public class EmployeeController(EmployeeService _employeeService) : Controller
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"[LỖI HỆ THỐNG - ResetPassword POST Nhân viên ID {id}]: {ex.Message}");
-            ModelState.AddModelError(string.Empty, ex.Message);
+            ModelState.AddModelError(string.Empty, ErrorMessageHelper.ToVietnamese(ex));
             var model = await _employeeService.GetAsync(id);
             if (model == null) return RedirectToAction("Index");
             ViewBag.Title = "Đặt lại mật khẩu nhân viên";
@@ -199,7 +200,7 @@ public class EmployeeController(EmployeeService _employeeService) : Controller
         catch (InvalidOperationException ex)
         {
             System.Diagnostics.Debug.WriteLine($"[CẢNH BÁO NGHIỆP VỤ - Xóa Nhân viên ID {id}]: {ex.Message}");
-            TempData["ErrorMessage"] = ex.Message;
+            TempData["ErrorMessage"] = ErrorMessageHelper.ToVietnamese(ex);
             return RedirectToAction("Index");
         }
         catch (Exception ex)

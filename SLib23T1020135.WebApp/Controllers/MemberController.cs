@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Mvc;
 using SLib23T1020135.BusinessLayer;
 using SLib23T1020135.Models.DTOs;
+using SLib23T1020135.WebApp.AppCodes;
 
 namespace SLib23T1020135.WebApp.Controllers;
 [Authorize(Roles = $"{WebUserRoles.Administrator}")]
@@ -103,7 +104,7 @@ public class MemberController(MemberService _memberService, MemberTypeService _m
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"[LỖI HỆ THỐNG - SaveData Bạn đọc]: {ex.Message}");
-            ModelState.AddModelError(string.Empty, ex.Message);
+            ModelState.AddModelError(string.Empty, ErrorMessageHelper.ToVietnamese(ex));
             ViewBag.Title = data.MemberId == 0 ? "Bổ sung bạn đọc mới" : "Cập nhật thông tin bạn đọc";
             ViewBag.MemberTypes = await _memberTypeService.ListAsync();
             return View("Edit", data);
@@ -124,7 +125,7 @@ public class MemberController(MemberService _memberService, MemberTypeService _m
         catch (InvalidOperationException ex)
         {
             System.Diagnostics.Debug.WriteLine($"[CẢNH BÁO NGHIỆP VỤ - Khóa/Mở khóa Bạn đọc ID {id}]: {ex.Message}");
-            TempData["ErrorMessage"] = ex.Message;
+            TempData["ErrorMessage"] = ErrorMessageHelper.ToVietnamese(ex);
             return RedirectToAction("Index");
         }
         catch (Exception ex)
@@ -166,7 +167,7 @@ public class MemberController(MemberService _memberService, MemberTypeService _m
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"[LỖI HỆ THỐNG - Renew POST Bạn đọc ID {id}]: {ex.Message}");
-            ModelState.AddModelError(string.Empty, ex.Message);
+            ModelState.AddModelError(string.Empty, ErrorMessageHelper.ToVietnamese(ex));
             var model = await _memberService.GetAsync(id);
             if (model == null) return RedirectToAction("Index");
             ViewBag.Title = "Gia hạn thẻ bạn đọc";
@@ -207,7 +208,7 @@ public class MemberController(MemberService _memberService, MemberTypeService _m
         catch (InvalidOperationException ex)
         {
             System.Diagnostics.Debug.WriteLine($"[CẢNH BÁO NGHIỆP VỤ - Xóa Bạn đọc ID {id}]: {ex.Message}");
-            TempData["ErrorMessage"] = ex.Message;
+            TempData["ErrorMessage"] = ErrorMessageHelper.ToVietnamese(ex);
             return RedirectToAction("Index");
         }
         catch (Exception ex)

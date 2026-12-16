@@ -1,4 +1,433 @@
-﻿
-@{
-    ViewBag.Title = "Quản lý trả sách";
+﻿@{
+    string initialMemberCode = ViewBag.InitialMemberCode ?? "";
+}
+
+<!-- KHỐI 1: TRA CỨU NHANH SÁCH ĐANG MƯỢN -->
+<div class="card shadow-sm border-0 mb-3">
+    <div class="card-body p-3">
+        <div class="row g-2 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label small fw-bold mb-1">1. Quét / nhập Barcode sách</label>
+                <div class="input-group input-group-sm">
+                    <input type="text" id="txtScanBarcode" class="form-control" placeholder="Quét mã vạch sách..." autofocus />
+                    <button type="button" id="btnAddBarcode" class="btn btn-primary">
+                        <i class="bi bi-upc-scan me-1"></i> Thêm
+                    </button>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small fw-bold mb-1">2. Tra theo Mã thẻ bạn đọc</label>
+                <div class="input-group input-group-sm">
+                    <input type="text" id="txtMemberCode" class="form-control" placeholder="Nhập mã thẻ bạn đọc..." value="@initialMemberCode" />
+                    <button type="button" id="btnFindMember" class="btn btn-info text-white">
+                        <i class="bi bi-person-search me-1"></i> Tải sách mượn
+                    </button>
+                </div>
+            </div>
+            <div class="col-md-4 text-md-end">
+                <button type="button" id="btnBrowseBorrowed" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#browseBorrowedModal">
+                    <i class="bi bi-list-ul me-1"></i> Chọn từ DS tất cả sách đang mượn
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- KHỐI 2: BẢNG XỬ LÝ TRẢ SÁCH & TÍNH PHẠT -->
+<div class="card card-outline card-success shadow-sm border-0">
+    <div class="card-header bg-white py-2">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <h6 class="mb-0 fw-bold text-success"><i class="bi bi-arrow-down-left-square me-2"></i>Danh sách chờ trả / gia hạn</h6>
+            <div id="lblSummary" class="small fw-bold text-success">
+                Đã chọn: 0 cuốn | Quá hạn: 0 | Tổng tiền phạt dự kiến: 0 VNĐ
+            </div>
+        </div>
+    </div>
+
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-sm table-bordered align-middle mb-0" id="returnTable">
+                <thead class="table-light">
+                    <tr>
+                        <th class="text-center align-middle" style="width: 44px;">
+                            <input type="checkbox" id="chkSelectAll" class="form-check-input m-0 align-middle" title="Chọn / bỏ chọn tất cả" />
+                        </th>
+                        <th style="width: 115px;">Mã phiếu</th>
+                        <th style="width: 150px;">Bạn đọc</th>
+                        <th style="width: 115px;">Barcode</th>
+                        <th>Tên sách</th>
+                        <th class="text-center" style="width: 105px;">Hạn trả</th>
+                        <th class="text-center" style="width: 110px;">Lúc mượn</th>
+                        <th style="width: 135px;">Tình trạng trả</th>
+                        <th class="text-center" style="width: 75px;">Báo mất</th>
+                        <th class="text-end" style="width: 115px;">Phạt dự kiến</th>
+                        <th style="width: 140px;">Ghi chú</th>
+                        <th class="text-center" style="width: 45px;"></th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="card-footer bg-white py-3">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <div class="d-flex align-items-center gap-2">
+                <div class="input-group input-group-sm" style="width: 185px;">
+                    <span class="input-group-text">Gia hạn</span>
+                    <input type="number" id="txtExtraDays" class="form-control" value="7" min="1" max="60" />
+                    <span class="input-group-text">ngày</span>
+                </div>
+                <button type="button" id="btnExtendSelected" class="btn btn-sm btn-outline-primary text-nowrap">
+                    <i class="bi bi-calendar-plus me-1"></i> Gia hạn các cuốn đã chọn
+                </button>
+            </div>
+
+            <button type="button" id="btnConfirmReturn" class="btn btn-success fw-semibold">
+                <i class="bi bi-check2-circle me-1"></i> Xác nhận trả sách
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL CHỌN TỪ TẤT CẢ SÁCH ĐANG MƯỢN -->
+<div class="modal fade" id="browseBorrowedModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold">Danh sách bản sao đang được mượn</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="input-group mb-3">
+                    <input type="text" id="txtSearchBorrowed" class="form-control" placeholder="Tìm theo Barcode, tên sách, mã phiếu hoặc tên bạn đọc..." />
+                    <button type="button" id="btnSearchBorrowed" class="btn btn-primary">Tìm</button>
+                </div>
+                <div class="table-responsive" style="max-height: 380px; overflow-y: auto;">
+                    <table class="table table-sm table-bordered table-hover align-middle" id="allBorrowedTable">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Mã phiếu</th>
+                                <th>Bạn đọc</th>
+                                <th>Barcode</th>
+                                <th>Tên sách</th>
+                                <th class="text-center">Hạn trả</th>
+                                <th class="text-center">Chọn</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const urls = {
+                byBarcode: '@Url.Action("LookupByBarcode", "Returns")',
+                byMember: '@Url.Action("LookupByMember", "Returns")',
+                listAll: '@Url.Action("ListAllBorrowed", "Returns")',
+                extend: '@Url.Action("ExtendSelected", "Returns")',
+                processReturn: '@Url.Action("ProcessReturn", "Returns")'
+            };
+
+            const condRank = { "New": 4, "Good": 3, "Fair": 2, "Damaged": 1 };
+            let cart = [];
+
+            function calcFine(item) {
+                let fine = (item.overdueDays || 0) * 5000;
+                if (item.isLost) {
+                    const lostPenalty = (item.acquisitionPrice && item.acquisitionPrice > 0) ? item.acquisitionPrice : 100000;
+                    fine += lostPenalty;
+                } else if (item.returnCondition === "Damaged" && item.borrowCondition !== "Damaged") {
+                    fine += 30000;
+                }
+                return fine;
+            }
+
+            function formatDateVN(iso) {
+                const d = new Date(iso);
+                return isNaN(d) ? "-" : d.toLocaleDateString('vi-VN');
+            }
+
+            function updateSummary() {
+                const selected = cart.filter(x => x.isSelected);
+                const overdueCount = selected.filter(x => x.overdueDays > 0).length;
+                const totalFine = selected.reduce((sum, x) => sum + calcFine(x), 0);
+
+                const lbl = document.getElementById("lblSummary");
+                lbl.textContent = `Đã chọn: ${selected.length}/${cart.length} cuốn | Quá hạn: ${overdueCount} | Tổng tiền phạt dự kiến: ${totalFine.toLocaleString('vi-VN')} VNĐ`;
+                lbl.className = totalFine > 0 ? "small fw-bold text-danger" : "small fw-bold text-success";
+
+                const chkAll = document.getElementById("chkSelectAll");
+                if (cart.length === 0 || selected.length === 0) {
+                    chkAll.checked = false;
+                    chkAll.indeterminate = false;
+                } else if (selected.length === cart.length) {
+                    chkAll.checked = true;
+                    chkAll.indeterminate = false;
+                } else {
+                    chkAll.checked = false;
+                    chkAll.indeterminate = true;
+                }
+            }
+
+            function renderTable() {
+                const tbody = document.querySelector("#returnTable tbody");
+                tbody.innerHTML = "";
+
+                if (cart.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="12" class="text-center text-muted py-4">Chưa có sách nào trong danh sách trả. Hãy quét Barcode hoặc nhập mã thẻ bạn đọc.</td></tr>`;
+                    updateSummary();
+                    return;
+                }
+
+                const conditions = ["New", "Good", "Fair", "Damaged"];
+                cart.forEach((item, idx) => {
+                    const borrowRank = condRank[item.borrowCondition] || 3;
+                    const fine = calcFine(item);
+                    const tr = document.createElement("tr");
+                    if (item.isLost || item.overdueDays > 0) tr.classList.add("table-danger");
+                    else if (item.returnCondition === "Damaged") tr.classList.add("table-warning");
+
+                    const optionsHtml = conditions.map(c => {
+                        const disabled = condRank[c] > borrowRank ? "disabled" : "";
+                        const selected = item.returnCondition === c ? "selected" : "";
+                        return `<option value="${c}" ${disabled} ${selected}>${c}</option>`;
+                    }).join("");
+
+                    let cardBadge = "";
+                    if (item.memberStatus && item.memberStatus !== "Active") {
+                        cardBadge = `<div><span class="badge bg-danger">Thẻ ${item.memberStatus}</span></div>`;
+                    } else if (item.isMemberCardInvalid) {
+                        cardBadge = `<div><span class="badge bg-danger">Thẻ hết hạn (${formatDateVN(item.memberExpiredAt)})</span></div>`;
+                    }
+
+                    tr.innerHTML = `
+                        <td class="text-center align-middle">
+                            <input type="checkbox" class="form-check-input m-0 align-middle row-select" data-idx="${idx}" ${item.isSelected ? "checked" : ""} />
+                        </td>
+                        <td class="small fw-semibold">${item.loanCode}</td>
+                        <td class="small">
+                            <div class="fw-semibold">${item.memberName}</div>
+                            <span class="text-muted">${item.memberCode}</span>
+                            ${cardBadge}
+                        </td>
+                        <td class="fw-bold text-primary">${item.barcode}</td>
+                        <td class="small fw-semibold">${item.bookTitle}</td>
+                        <td class="text-center small ${item.overdueDays > 0 ? 'text-danger fw-bold' : ''}">
+                            ${formatDateVN(item.dueAt)}
+                            ${item.overdueDays > 0 ? `<div>(Trễ ${item.overdueDays} ngày)</div>` : ''}
+                        </td>
+                        <td class="text-center"><span class="badge bg-secondary">${item.borrowCondition}</span></td>
+                        <td>
+                            <select class="form-select form-select-sm row-cond" data-idx="${idx}" ${item.isLost ? "disabled" : ""}>
+                                ${optionsHtml}
+                            </select>
+                        </td>
+                        <td class="text-center align-middle">
+                            <input type="checkbox" class="form-check-input m-0 align-middle row-lost" data-idx="${idx}" ${item.isLost ? "checked" : ""} />
+                        </td>
+                        <td class="text-end fw-bold ${fine > 0 ? 'text-danger' : ''}">${fine.toLocaleString('vi-VN')}</td>
+                        <td>
+                            <input type="text" class="form-control form-control-sm row-note" data-idx="${idx}" value="${item.notes || ''}" placeholder="Ghi chú..." />
+                        </td>
+                        <td class="text-center">
+                            <button type="button" class="btn btn-xs btn-outline-danger py-0 px-1 row-remove" data-idx="${idx}">
+                                <i class="bi bi-x-lg"></i>
+                            </button>
+                        </td>`;
+                    tbody.appendChild(tr);
+                });
+
+                updateSummary();
+            }
+
+            function addToCart(item) {
+                if (cart.some(x => x.loanItemId === item.loanItemId)) return false;
+                item.isSelected = true;
+                item.isLost = false;
+                item.notes = "";
+                cart.push(item);
+                return true;
+            }
+
+            async function lookupBarcode() {
+                const input = document.getElementById("txtScanBarcode");
+                const barcode = input.value.trim();
+                if (!barcode) return;
+
+                const res = await fetch(`${urls.byBarcode}?barcode=${encodeURIComponent(barcode)}`);
+                const data = await res.json();
+                if (!data.found) { alert(data.message); input.select(); return; }
+
+                if (!addToCart(data.item)) alert(`Cuốn '${barcode}' đã có sẵn trong danh sách!`);
+                renderTable();
+                input.value = "";
+                input.focus();
+            }
+
+            async function lookupMember(code) {
+                const input = document.getElementById("txtMemberCode");
+                const memberCode = (code ?? input.value).trim();
+                if (!memberCode) return;
+
+                const res = await fetch(`${urls.byMember}?memberCode=${encodeURIComponent(memberCode)}`);
+                const data = await res.json();
+                if (!data.found) { alert(data.message); input.select(); return; }
+
+                let added = 0;
+                data.items.forEach(it => { if (addToCart(it)) added++; });
+                renderTable();
+                if (added === 0) alert("Tất cả sách đang mượn của bạn đọc này đã có sẵn trong danh sách.");
+            }
+
+            document.getElementById("btnAddBarcode").addEventListener("click", lookupBarcode);
+            document.getElementById("txtScanBarcode").addEventListener("keydown", e => {
+                if (e.key === "Enter") { e.preventDefault(); lookupBarcode(); }
+            });
+            document.getElementById("btnFindMember").addEventListener("click", () => lookupMember());
+            document.getElementById("txtMemberCode").addEventListener("keydown", e => {
+                if (e.key === "Enter") { e.preventDefault(); lookupMember(); }
+            });
+
+            // Modal tất cả sách đang mượn
+            async function loadAllBorrowed() {
+                const kw = document.getElementById("txtSearchBorrowed").value;
+                const res = await fetch(`${urls.listAll}?searchValue=${encodeURIComponent(kw)}`);
+                const items = await res.json();
+                const existingIds = new Set(cart.map(x => x.loanItemId));
+                const tbody = document.querySelector("#allBorrowedTable tbody");
+                tbody.innerHTML = "";
+
+                items.filter(x => !existingIds.has(x.loanItemId)).forEach(it => {
+                    const tr = document.createElement("tr");
+                    tr.innerHTML = `
+                        <td class="small fw-semibold">${it.loanCode}</td>
+                        <td class="small">${it.memberName} (${it.memberCode})</td>
+                        <td class="fw-bold text-primary">${it.barcode}</td>
+                        <td>${it.bookTitle}</td>
+                        <td class="text-center small ${it.overdueDays > 0 ? 'text-danger fw-bold' : ''}">${formatDateVN(it.dueAt)}</td>
+                        <td class="text-center">
+                            <button type="button" class="btn btn-sm btn-success btn-pick-borrowed" data-item='${JSON.stringify(it)}'>Thêm</button>
+                        </td>`;
+                    tbody.appendChild(tr);
+                });
+            }
+            document.getElementById("browseBorrowedModal").addEventListener("shown.bs.modal", loadAllBorrowed);
+            document.getElementById("btnSearchBorrowed").addEventListener("click", loadAllBorrowed);
+            document.querySelector("#allBorrowedTable tbody").addEventListener("click", e => {
+                const btn = e.target.closest(".btn-pick-borrowed");
+                if (!btn) return;
+                addToCart(JSON.parse(btn.dataset.item));
+                renderTable();
+                btn.closest("tr").remove();
+            });
+
+            // Sự kiện trên bảng trả sách
+            document.getElementById("chkSelectAll").addEventListener("change", e => {
+                cart.forEach(x => x.isSelected = e.target.checked);
+                renderTable();
+            });
+
+            const tableBody = document.querySelector("#returnTable tbody");
+            tableBody.addEventListener("change", e => {
+                const idx = parseInt(e.target.dataset.idx);
+                if (isNaN(idx)) return;
+                if (e.target.classList.contains("row-select")) {
+                    cart[idx].isSelected = e.target.checked;
+                    updateSummary();
+                } else if (e.target.classList.contains("row-cond")) {
+                    cart[idx].returnCondition = e.target.value;
+                    renderTable();
+                } else if (e.target.classList.contains("row-lost")) {
+                    cart[idx].isLost = e.target.checked;
+                    renderTable();
+                }
+            });
+            tableBody.addEventListener("input", e => {
+                if (e.target.classList.contains("row-note")) {
+                    cart[parseInt(e.target.dataset.idx)].notes = e.target.value;
+                }
+            });
+            tableBody.addEventListener("click", e => {
+                const btn = e.target.closest(".row-remove");
+                if (!btn) return;
+                cart.splice(parseInt(btn.dataset.idx), 1);
+                renderTable();
+            });
+
+            // Gia hạn hàng loạt
+            document.getElementById("btnExtendSelected").addEventListener("click", async () => {
+                const selected = cart.filter(x => x.isSelected && !x.isLost);
+                if (selected.length === 0) { alert("Vui lòng chọn ít nhất 1 cuốn sách (không báo mất) để gia hạn!"); return; }
+
+                const overdueItem = selected.find(x => x.overdueDays > 0);
+                if (overdueItem) {
+                    alert(`Không thể gia hạn: cuốn '${overdueItem.barcode}' đã quá hạn ${overdueItem.overdueDays} ngày.`);
+                    return;
+                }
+                const invalidCardItem = selected.find(x => x.isMemberCardInvalid);
+                if (invalidCardItem) {
+                    alert(`Không thể gia hạn: thẻ của bạn đọc '${invalidCardItem.memberName}' (${invalidCardItem.memberCode}) đang '${invalidCardItem.memberStatus}' hoặc đã hết hạn.`);
+                    return;
+                }
+
+                const extraDays = parseInt(document.getElementById("txtExtraDays").value) || 7;
+                const res = await fetch(urls.extend, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ loanItemIds: selected.map(x => x.loanItemId), extraDays })
+                });
+                const data = await res.json();
+                if (!res.ok || !data.success) { alert(data.message || "Không thể gia hạn."); return; }
+
+                selected.forEach(it => {
+                    const d = new Date(it.dueAt);
+                    d.setDate(d.getDate() + extraDays);
+                    it.dueAt = d.toISOString();
+                    it.overdueDays = Math.max(0, Math.floor((new Date().setHours(0,0,0,0) - d.setHours(0,0,0,0)) / 86400000));
+                });
+                renderTable();
+                alert(data.message);
+            });
+
+            // Xác nhận trả sách
+            document.getElementById("btnConfirmReturn").addEventListener("click", async () => {
+                const selected = cart.filter(x => x.isSelected);
+                if (selected.length === 0) { alert("Vui lòng chọn ít nhất 1 cuốn sách để trả!"); return; }
+
+                const totalFine = selected.reduce((sum, x) => sum + calcFine(x), 0);
+                if (!confirm(`Xác nhận xử lý trả ${selected.length} cuốn sách?\nTổng tiền phạt dự kiến: ${totalFine.toLocaleString('vi-VN')} VNĐ`)) return;
+
+                const payload = selected.map(x => ({
+                    loanItemId: x.loanItemId,
+                    loanId: x.loanId,
+                    returnCondition: x.returnCondition,
+                    isLost: x.isLost,
+                    notes: x.notes
+                }));
+
+                const res = await fetch(urls.processReturn, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+                if (!res.ok || !data.success) { alert(data.message || "Lỗi xử lý trả sách."); return; }
+
+                const processedIds = new Set(selected.map(x => x.loanItemId));
+                cart = cart.filter(x => !processedIds.has(x.loanItemId));
+                renderTable();
+                alert(data.message);
+            });
+
+            renderTable();
+            const initCode = "@initialMemberCode";
+            if (initCode) lookupMember(initCode);
+        });
+    </script>
 }

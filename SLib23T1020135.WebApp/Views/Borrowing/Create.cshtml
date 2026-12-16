@@ -1,0 +1,649 @@
+﻿@using System.Text.Json
+@{
+    var initialDraft = ViewBag.InitialDraft as SLib23T1020135.Models.DTOs.DraftLoanSession
+                       ?? new SLib23T1020135.Models.DTOs.DraftLoanSession();
+    var warnings = ViewBag.DraftWarnings as List<string> ?? new List<string>();
+    var jsonOptions = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
+    string initialDraftJson = JsonSerializer.Serialize(initialDraft, jsonOptions);
+}
+
+@if (warnings.Any())
+{
+    <div class="alert alert-warning alert-dismissible fade show">
+        <strong><i class="bi bi-exclamation-triangle me-1"></i> Lưu ý khi mở lại phiếu tạm:</strong>
+        <ul class="mb-0 mt-1">
+            @foreach (var w in warnings)
+            {
+                <li>@w</li>
+            }
+        </ul>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<div class="row g-3">
+    <!-- CỘT TRÁI: THÔNG TIN BẠN ĐỌC & GHI CHÚ -->
+    <div class="col-lg-4">
+        <div class="card card-outline card-primary shadow-sm border-0 h-100">
+            <div class="card-header bg-white py-2">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h6 class="mb-0 fw-bold text-primary"><i class="bi bi-person-vcard me-2"></i>1. Bạn đọc</h6>
+                    <a href="~/Borrowing/Index" class="btn btn-sm btn-outline-secondary">
+                        <i class="bi bi-arrow-left me-1"></i> Quay lại
+                    </a>
+                </div>
+            </div>
+            <div class="card-body">
+                <label class="form-label fw-bold small">Mã thẻ bạn đọc <span class="text-danger">*</span></label>
+                <div class="input-group mb-2">
+                    <input type="text" id="txtMemberCode" class="form-control" placeholder="Quét hoặc nhập mã thẻ..." value="@initialDraft.MemberCode" autofocus />
+                    <button type="button" id="btnCheckMember" class="btn btn-primary" title="Kiểm tra thẻ">
+                        <i class="bi bi-check2"></i>
+                    </button>
+                    <button type="button" id="btnBrowseMember" class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#selectMemberModal" title="Chọn từ danh sách">
+                        <i class="bi bi-search"></i>
+                    </button>
+                </div>
+
+                <div id="memberStatusBox" class="p-2 rounded border bg-light small mb-3 text-muted">
+                    Chưa kiểm tra bạn đọc...
+                </div>
+
+                <label class="form-label fw-bold small">Ghi chú phiếu mượn</label>
+                <textarea id="txtNotes" class="form-control form-control-sm" rows="3" placeholder="Ghi chú thêm (nếu có)...">@initialDraft.Notes</textarea>
+            </div>
+        </div>
+    </div>
+
+    <!-- CỘT PHẢI: GIAI ĐOẠN 1 (ĐẦU SÁCH) & GIAI ĐOẠN 2 (GÁN BARCODE) -->
+    <div class="col-lg-8">
+        <div class="card card-outline card-success shadow-sm border-0">
+            <div class="card-header bg-white py-2">
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                    <h6 class="mb-0 fw-bold text-success"><i class="bi bi-basket2 me-2"></i>2. Danh sách sách mượn (<span id="lblCartCount">0</span>)</h6>
+                    <button type="button" id="btnOpenSelectBook" class="btn btn-sm btn-outline-primary">
+                        <i class="bi bi-book me-1"></i> Giai đoạn 1: Chọn đầu sách (Kho đóng)
+                    </button>
+                </div>
+            </div>
+
+            <div class="card-body">
+                <!-- Thanh quét Barcode (Giai đoạn 2) -->
+                <div class="row g-2 mb-3 p-2 bg-light rounded border align-items-end">
+                    <div class="col-md-8">
+                        <label class="form-label small fw-bold mb-1">Giai đoạn 2: Quét / nhập Barcode thực tế sau khi lấy sách</label>
+                        <input type="text" id="txtBarcode" class="form-control form-control-sm" placeholder="Quét hoặc gõ mã vạch bản sao rồi nhấn Enter..." />
+                    </div>
+                    <div class="col-md-4">
+                        <button type="button" id="btnAddBarcode" class="btn btn-sm btn-success w-100">
+                            <i class="bi bi-upc-scan me-1"></i> Gán / Thêm Barcode
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Bảng giỏ sách -->
+                <div class="table-responsive">
+                    <table class="table table-sm table-bordered align-middle mb-0" id="cartTable">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width: 150px;">Barcode</th>
+                                <th>Tên đầu sách</th>
+                                <th style="width: 170px;">Vị trí kệ</th>
+                                <th class="text-center" style="width: 105px;">Hạn trả</th>
+                                <th class="text-center" style="width: 130px;">Thao tác</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="card-footer bg-white py-3">
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                    <div class="d-flex gap-2">
+                        <button type="button" id="btnSaveDraft" class="btn btn-outline-warning text-dark">
+                            <i class="bi bi-hourglass-split me-1"></i> Lưu phiếu tạm (Session)
+                        </button>
+                        <button type="button" id="btnPrintPickList" class="btn btn-outline-secondary">
+                            <i class="bi bi-printer me-1"></i> In Phiếu lấy sách (Pick List)
+                        </button>
+                    </div>
+                    <button type="button" id="btnConfirmLoan" class="btn btn-primary fw-semibold">
+                        <i class="bi bi-check-circle me-1"></i> Xác nhận lập phiếu chính thức
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL 1: CHỌN BẠN ĐỌC -->
+<div class="modal fade" id="selectMemberModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold">Chọn bạn đọc</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="d-flex justify-content-between align-items-center mb-3 gap-3 flex-wrap">
+                    <div class="input-group flex-grow-1">
+                        <input type="text" id="txtSearchMemberModal" class="form-control" placeholder="Tìm theo mã thẻ, họ tên hoặc SĐT..." />
+                        <button type="button" id="btnSearchMemberModal" class="btn btn-primary">Tìm</button>
+                    </div>
+                    <div class="form-check form-switch mb-0 text-nowrap">
+                        <input class="form-check-input" type="checkbox" id="chkOnlyEligibleMembers" checked />
+                        <label class="form-check-label small fw-semibold" for="chkOnlyEligibleMembers">Chỉ hiện đủ điều kiện mượn</label>
+                    </div>
+                </div>
+                <div class="table-responsive" style="max-height: 360px; overflow-y: auto;">
+                    <table class="table table-sm table-hover align-middle" id="memberModalTable">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Mã thẻ</th>
+                                <th>Họ tên</th>
+                                <th>Hạng thẻ</th>
+                                <th class="text-center">Đang giữ</th>
+                                <th class="text-center">Trạng thái</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL 2: GIAI ĐOẠN 1 - CHỌN ĐẦU SÁCH KHO ĐÓNG -->
+<div class="modal fade" id="selectBookModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold text-primary">Chọn đầu sách chờ lấy từ kho</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="input-group mb-3">
+                    <input type="text" id="txtSearchBookModal" class="form-control" placeholder="Tìm theo tên sách, ISBN hoặc tên tác giả..." />
+                    <button type="button" id="btnSearchBookModal" class="btn btn-primary">Tìm</button>
+                </div>
+                <div class="table-responsive" style="max-height: 400px; overflow-y: auto;">
+                    <table class="table table-sm table-bordered table-hover align-middle" id="bookModalTable">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Đầu sách</th>
+                                <th style="width: 220px;">Vị trí kệ (Available)</th>
+                                <th style="width: 170px;">Tình trạng</th>
+                                <th class="text-center" style="width: 90px;">Khả dụng</th>
+                                <th class="text-center" style="width: 150px;">Số lượng lấy</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL 3: GIAI ĐOẠN 2 - CHỌN BARCODE TỪ DANH SÁCH AVAILABLE CỦA ĐẦU SÁCH -->
+<div class="modal fade" id="pickCopyModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold text-success">Chọn bản sao (Barcode) — <span id="pickCopyBookTitle"></span></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="table-responsive" style="max-height: 350px; overflow-y: auto;">
+                    <table class="table table-sm table-bordered table-hover align-middle" id="pickCopyTable">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Barcode</th>
+                                <th>Vị trí kệ</th>
+                                <th class="text-center">Tình trạng</th>
+                                <th class="text-center" style="width: 90px;">Chọn</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const urls = {
+                validateMember: '@Url.Action("ValidateMember", "Borrowing")',
+                searchMembers: '@Url.Action("SearchMembers", "Borrowing")',
+                searchBooks: '@Url.Action("SearchBooks", "Borrowing")',
+                availableCopies: '@Url.Action("AvailableCopies", "Borrowing")',
+                lookupBarcode: '@Url.Action("LookupBarcode", "Borrowing")',
+                saveDraft: '@Url.Action("SaveDraft", "Borrowing")',
+                savePickListPreview: '@Url.Action("SavePickListPreview", "Borrowing")',
+                confirmLoan: '@Url.Action("ConfirmLoan", "Borrowing")',
+                index: '@Url.Action("Index", "Borrowing")'
+            };
+
+            let draft = @Html.Raw(initialDraftJson);
+            let currentMember = null;
+            let pickingRowIndex = -1;
+
+            function formatDateVN(isoDate) {
+                const d = new Date(isoDate);
+                if (isNaN(d)) return "-";
+                return d.toLocaleDateString('vi-VN');
+            }
+
+            function calcDueDateIso(days) {
+                const d = new Date();
+                d.setDate(d.getDate() + (days || 14));
+                return d.toISOString();
+            }
+
+            function getRemainingQuota() {
+                if (!currentMember || !currentMember.isEligible) return 0;
+                return currentMember.maxActiveLoans - currentMember.activeBorrowedCount;
+            }
+
+            function renderCart() {
+                const tbody = document.querySelector("#cartTable tbody");
+                tbody.innerHTML = "";
+                document.getElementById("lblCartCount").textContent = draft.items.length;
+
+                if (draft.items.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="5" class="text-center text-muted py-4">Giỏ sách đang trống. Hãy chọn đầu sách (Giai đoạn 1) hoặc quét Barcode (Giai đoạn 2).</td></tr>`;
+                    return;
+                }
+
+                draft.items.forEach((item, idx) => {
+                    const hasBarcode = item.bookCopyId > 0 && item.barcode;
+                    const tr = document.createElement("tr");
+                    if (!hasBarcode) tr.classList.add("table-warning");
+
+                    tr.innerHTML = `
+                        <td class="fw-bold ${hasBarcode ? 'text-primary' : 'text-danger'}">
+                            ${hasBarcode ? item.barcode : '<span class="badge bg-warning text-dark">Chờ gán Barcode</span>'}
+                        </td>
+                        <td class="fw-semibold">${item.bookTitle}</td>
+                        <td class="small">${item.locationName || item.locationHint || 'Chưa rõ'}</td>
+                        <td class="text-center small">${formatDateVN(item.dueAt)}</td>
+                        <td class="text-center">
+                            <div class="btn-group btn-group-sm">
+                                <button type="button" class="btn btn-outline-success btn-pick-copy" data-idx="${idx}" title="Chọn Barcode từ danh sách">
+                                    <i class="bi bi-list-check"></i>
+                                </button>
+                                <button type="button" class="btn btn-outline-danger btn-remove-row" data-idx="${idx}" title="Xóa dòng">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </div>
+                        </td>`;
+                    tbody.appendChild(tr);
+                });
+            }
+
+            async function checkMember(code) {
+                const memberCode = (code ?? document.getElementById("txtMemberCode").value).trim();
+                const box = document.getElementById("memberStatusBox");
+                if (!memberCode) return;
+
+                const res = await fetch(`${urls.validateMember}?memberCode=${encodeURIComponent(memberCode)}`);
+                const data = await res.json();
+
+                if (!data.isEligible) {
+                    currentMember = null;
+                    box.className = "p-2 rounded border border-danger bg-danger-subtle text-danger small mb-3";
+                    box.innerHTML = `<i class="bi bi-x-circle me-1"></i> ${data.errorMessage}`;
+                    return false;
+                }
+
+                const isSwitchingMember = draft.memberCode && draft.memberCode.toLowerCase() !== data.memberCode.toLowerCase();
+                if (isSwitchingMember && draft.items.length > 0) {
+                    draft.items = [];
+                    renderCart();
+                }
+
+                currentMember = data;
+                draft.memberId = data.memberId;
+                draft.memberCode = data.memberCode;
+                draft.memberName = data.fullName;
+                draft.memberTypeName = data.typeName;
+                draft.maxActiveLoans = data.maxActiveLoans;
+                draft.loanPeriodDays = data.loanPeriodDays;
+                draft.activeBorrowedCount = data.activeBorrowedCount;
+
+                const remaining = data.maxActiveLoans - data.activeBorrowedCount;
+
+                // Đổi bạn đọc giữa chừng -> tính lại hạn trả và cảnh báo nếu vượt hạn mức
+                if (draft.items.length > 0) {
+                    const newDue = calcDueDateIso(data.loanPeriodDays);
+                    draft.items.forEach(x => x.dueAt = newDue);
+                    renderCart();
+                    if (draft.items.length > remaining) {
+                        alert(`Lưu ý: Giỏ đang có ${draft.items.length} cuốn, vượt quá hạn mức còn lại (${remaining} cuốn) của bạn đọc mới!`);
+                    }
+                }
+
+                box.className = "p-2 rounded border border-success bg-success-subtle text-dark small mb-3";
+                box.innerHTML = `
+                    <div class="fw-bold text-success">${data.fullName} (${data.typeName})</div>
+                    <div>Đang giữ: <strong>${data.activeBorrowedCount}/${data.maxActiveLoans}</strong> | Còn được mượn: <strong>${remaining}</strong> cuốn | Hạn: <strong>${data.loanPeriodDays} ngày</strong></div>`;
+                return true;
+            }
+
+            // Sự kiện kiểm tra bạn đọc
+            document.getElementById("btnCheckMember").addEventListener("click", () => checkMember());
+            document.getElementById("txtMemberCode").addEventListener("keydown", e => {
+                if (e.key === "Enter") { e.preventDefault(); checkMember(); }
+            });
+
+            // Modal chọn bạn đọc
+            async function loadMembersModal() {
+                const kw = document.getElementById("txtSearchMemberModal").value;
+                const onlyEligible = document.getElementById("chkOnlyEligibleMembers").checked;
+                const res = await fetch(`${urls.searchMembers}?searchValue=${encodeURIComponent(kw)}`);
+                const list = await res.json();
+                const filtered = onlyEligible ? list.filter(m => m.canBorrow) : list;
+
+                const tbody = document.querySelector("#memberModalTable tbody");
+                tbody.innerHTML = "";
+                if (filtered.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-3">Không có bạn đọc phù hợp.</td></tr>`;
+                    return;
+                }
+
+                filtered.forEach(m => {
+                    const tr = document.createElement("tr");
+                    tr.innerHTML = `
+                        <td class="fw-semibold">${m.memberCode}</td>
+                        <td>${m.fullName}</td>
+                        <td class="small">${m.memberTypeName}</td>
+                        <td class="text-center">${m.currentBorrowedCount}/${m.maxActiveLoans}</td>
+                        <td class="text-center">
+                            <span class="badge ${m.canBorrow ? 'bg-success' : 'bg-danger'}">${m.canBorrow ? 'Đủ điều kiện' : m.memberStatus}</span>
+                        </td>
+                        <td class="text-end">
+                            <button type="button" class="btn btn-sm btn-primary btn-choose-member" data-code="${m.memberCode}">Chọn</button>
+                        </td>`;
+                    tbody.appendChild(tr);
+                });
+            }
+            document.getElementById("selectMemberModal").addEventListener("shown.bs.modal", loadMembersModal);
+            document.getElementById("btnSearchMemberModal").addEventListener("click", loadMembersModal);
+            document.getElementById("chkOnlyEligibleMembers").addEventListener("change", loadMembersModal);
+            document.querySelector("#memberModalTable tbody").addEventListener("click", async e => {
+                const btn = e.target.closest(".btn-choose-member");
+                if (!btn) return;
+                document.getElementById("txtMemberCode").value = btn.dataset.code;
+                bootstrap.Modal.getInstance(document.getElementById("selectMemberModal")).hide();
+                await checkMember(btn.dataset.code);
+            });
+
+            // Modal Giai đoạn 1: Chọn đầu sách kho đóng
+            async function loadBooksModal() {
+                const kw = document.getElementById("txtSearchBookModal").value;
+                const res = await fetch(`${urls.searchBooks}?searchValue=${encodeURIComponent(kw)}`);
+                const list = await res.json();
+                const tbody = document.querySelector("#bookModalTable tbody");
+                tbody.innerHTML = "";
+                list.forEach(b => {
+                    const inCart = draft.items.filter(x => x.bookId === b.bookId).length;
+                    const tr = document.createElement("tr");
+                    tr.innerHTML = `
+                        <td>
+                            <div class="fw-bold text-primary">${b.title}</div>
+                            <small class="text-muted">${b.authorNames || ''}</small>
+                        </td>
+                        <td class="small">${b.locationSummary}</td>
+                        <td class="small">${b.conditionSummary}</td>
+                        <td class="text-center"><span class="badge bg-info text-dark">${b.availableCopies} / ${b.totalCopies}</span></td>
+                        <td>
+                            <div class="input-group input-group-sm">
+                                <input type="number" class="form-control qty-input" value="1" min="1" max="${b.availableCopies}" />
+                                <button type="button" class="btn btn-success btn-add-book-stage1"
+                                        data-id="${b.bookId}"
+                                        data-title="${b.title}"
+                                        data-loc="${b.locationSummary}"
+                                        data-avail="${b.availableCopies}"
+                                        data-incart="${inCart}">Thêm</button>
+                            </div>
+                        </td>`;
+                    tbody.appendChild(tr);
+                });
+            }
+
+            document.getElementById("btnOpenSelectBook").addEventListener("click", () => {
+                if (!currentMember) { alert("Vui lòng kiểm tra mã thẻ bạn đọc hợp lệ trước!"); return; }
+                if (draft.items.length >= getRemainingQuota()) { alert("Bạn đọc đã đạt giới hạn số sách được mượn!"); return; }
+                new bootstrap.Modal(document.getElementById("selectBookModal")).show();
+                loadBooksModal();
+            });
+            document.getElementById("btnSearchBookModal").addEventListener("click", loadBooksModal);
+            document.querySelector("#bookModalTable tbody").addEventListener("click", e => {
+                const btn = e.target.closest(".btn-add-book-stage1");
+                if (!btn) return;
+                const qty = parseInt(btn.closest("tr").querySelector(".qty-input").value) || 1;
+                const bookId = parseInt(btn.dataset.id);
+                const avail = parseInt(btn.dataset.avail);
+                const inCart = draft.items.filter(x => x.bookId === bookId).length;
+                const remainingQuota = getRemainingQuota();
+
+                if (inCart + qty > avail) {
+                    alert(`Đầu sách này chỉ còn ${avail} cuốn khả dụng (trong giỏ đã có ${inCart} cuốn).`);
+                    return;
+                }
+                if (draft.items.length + qty > remainingQuota) {
+                    alert(`Vượt quá hạn mức còn lại (${remainingQuota} cuốn) của bạn đọc!`);
+                    return;
+                }
+
+                const dueIso = calcDueDateIso(currentMember.loanPeriodDays);
+                for (let i = 0; i < qty; i++) {
+                    draft.items.push({
+                        bookId: bookId,
+                        bookTitle: btn.dataset.title,
+                        locationHint: btn.dataset.loc,
+                        bookCopyId: 0,
+                        barcode: "",
+                        locationName: btn.dataset.loc,
+                        copyCondition: "",
+                        dueAt: dueIso
+                    });
+                }
+                renderCart();
+                bootstrap.Modal.getInstance(document.getElementById("selectBookModal")).hide();
+            });
+
+            // Giai đoạn 2 - Cách 1: Quét Barcode
+            async function addBarcode() {
+                if (!currentMember) { alert("Vui lòng kiểm tra bạn đọc trước khi quét sách!"); return; }
+                const input = document.getElementById("txtBarcode");
+                const barcode = input.value.trim();
+                if (!barcode) return;
+
+                if (draft.items.some(x => x.barcode && x.barcode.toLowerCase() === barcode.toLowerCase())) {
+                    alert(`Cuốn sách mã '${barcode}' đã có trong giỏ!`);
+                    input.select();
+                    return;
+                }
+
+                const res = await fetch(`${urls.lookupBarcode}?barcode=${encodeURIComponent(barcode)}`);
+                const data = await res.json();
+                if (!data.found) {
+                    alert(data.message);
+                    input.select();
+                    return;
+                }
+
+                const copy = data.copy;
+                if (copy.copyCondition === "Damaged") {
+                    if (!confirm(`Bản sao '${copy.bookTitle}' (${copy.barcode}) đang ở tình trạng 'Damaged' (Hư hỏng). Vẫn cho mượn?`)) return;
+                }
+
+                // Tìm dòng trống cùng BookId để tự động điền
+                const pendingRow = draft.items.find(x => x.bookId === copy.bookId && (!x.barcode || x.bookCopyId === 0));
+                if (pendingRow) {
+                    pendingRow.bookCopyId = copy.bookCopyId;
+                    pendingRow.barcode = copy.barcode;
+                    pendingRow.locationName = copy.locationName;
+                    pendingRow.copyCondition = copy.copyCondition;
+                } else {
+                    if (draft.items.length >= getRemainingQuota()) {
+                        alert(`Bạn đọc chỉ được mượn tối đa ${getRemainingQuota()} cuốn nữa!`);
+                        return;
+                    }
+                    draft.items.push({
+                        bookId: copy.bookId,
+                        bookTitle: copy.bookTitle,
+                        locationHint: copy.locationName,
+                        bookCopyId: copy.bookCopyId,
+                        barcode: copy.barcode,
+                        locationName: copy.locationName,
+                        copyCondition: copy.copyCondition,
+                        dueAt: calcDueDateIso(currentMember.loanPeriodDays)
+                    });
+                }
+
+                renderCart();
+                input.value = "";
+                input.focus();
+            }
+
+            document.getElementById("btnAddBarcode").addEventListener("click", addBarcode);
+            document.getElementById("txtBarcode").addEventListener("keydown", e => {
+                if (e.key === "Enter") { e.preventDefault(); addBarcode(); }
+            });
+
+            // Giai đoạn 2 - Cách 2: Chọn bản sao từ danh sách của dòng
+            document.querySelector("#cartTable tbody").addEventListener("click", async e => {
+                const removeBtn = e.target.closest(".btn-remove-row");
+                if (removeBtn) {
+                    draft.items.splice(parseInt(removeBtn.dataset.idx), 1);
+                    renderCart();
+                    return;
+                }
+
+                const pickBtn = e.target.closest(".btn-pick-copy");
+                if (pickBtn) {
+                    pickingRowIndex = parseInt(pickBtn.dataset.idx);
+                    const row = draft.items[pickingRowIndex];
+                    document.getElementById("pickCopyBookTitle").textContent = row.bookTitle;
+
+                    const existingIds = new Set(draft.items.filter(x => x.bookCopyId > 0).map(x => x.bookCopyId));
+                    const res = await fetch(`${urls.availableCopies}?bookId=${row.bookId}`);
+                    const copies = await res.json();
+                    const tbody = document.querySelector("#pickCopyTable tbody");
+                    tbody.innerHTML = "";
+
+                    copies.filter(c => !existingIds.has(c.bookCopyId)).forEach(c => {
+                        const tr = document.createElement("tr");
+                        if (c.copyCondition === "Damaged") tr.classList.add("table-warning");
+                        tr.innerHTML = `
+                            <td class="fw-bold text-primary">${c.barcode}</td>
+                            <td>${c.locationName}</td>
+                            <td class="text-center">${c.copyCondition}</td>
+                            <td class="text-center">
+                                <button type="button" class="btn btn-sm btn-success btn-choose-copy"
+                                        data-id="${c.bookCopyId}"
+                                        data-barcode="${c.barcode}"
+                                        data-loc="${c.locationName}"
+                                        data-cond="${c.copyCondition}">Chọn</button>
+                            </td>`;
+                        tbody.appendChild(tr);
+                    });
+
+                    new bootstrap.Modal(document.getElementById("pickCopyModal")).show();
+                }
+            });
+
+            document.querySelector("#pickCopyTable tbody").addEventListener("click", e => {
+                const btn = e.target.closest(".btn-choose-copy");
+                if (!btn || pickingRowIndex < 0) return;
+
+                if (btn.dataset.cond === "Damaged") {
+                    if (!confirm(`Bản sao '${btn.dataset.barcode}' đang ở tình trạng 'Damaged'. Vẫn chọn cho mượn?`)) return;
+                }
+
+                const row = draft.items[pickingRowIndex];
+                row.bookCopyId = parseInt(btn.dataset.id);
+                row.barcode = btn.dataset.barcode;
+                row.locationName = btn.dataset.loc;
+                row.copyCondition = btn.dataset.cond;
+
+                renderCart();
+                bootstrap.Modal.getInstance(document.getElementById("pickCopyModal")).hide();
+            });
+
+            // Lưu phiếu tạm vào Session
+            document.getElementById("btnSaveDraft").addEventListener("click", async () => {
+                if (!currentMember || draft.items.length === 0) {
+                    alert("Cần có bạn đọc và ít nhất 1 cuốn sách trong giỏ để lưu tạm!");
+                    return;
+                }
+                draft.notes = document.getElementById("txtNotes").value.trim();
+                const res = await fetch(urls.saveDraft, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(draft)
+                });
+                const data = await res.json();
+                if (data.success) {
+                    alert("Đã lưu phiếu tạm vào Session!");
+                    window.location.href = urls.index;
+                } else {
+                    alert(data.message || "Lỗi lưu phiếu tạm.");
+                }
+            });
+
+            // In Pick List
+            document.getElementById("btnPrintPickList").addEventListener("click", async () => {
+                if (!currentMember || draft.items.length === 0) {
+                    alert("Vui lòng chọn bạn đọc và ít nhất 1 cuốn sách để in Phiếu lấy sách!");
+                    return;
+                }
+                draft.notes = document.getElementById("txtNotes").value.trim();
+                const res = await fetch(urls.savePickListPreview, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(draft)
+                });
+                const data = await res.json();
+                if (data.success) window.open(data.url, "_blank");
+            });
+
+            // Xác nhận lập phiếu chính thức
+            document.getElementById("btnConfirmLoan").addEventListener("click", async () => {
+                if (!currentMember) { alert("Chưa xác thực bạn đọc!"); return; }
+                if (draft.items.length === 0) { alert("Giỏ sách đang trống!"); return; }
+                if (draft.items.some(x => !x.bookCopyId || !x.barcode)) {
+                    alert("Còn sách trong giỏ chưa được gán Barcode thực tế. Vui lòng quét Barcode hoặc bấm nút chọn bản sao!");
+                    return;
+                }
+
+                draft.notes = document.getElementById("txtNotes").value.trim();
+                const res = await fetch(urls.confirmLoan, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(draft)
+                });
+                const data = await res.json();
+                if (data.success) {
+                    window.location.href = data.redirectUrl;
+                } else {
+                    alert(data.message || "Không thể lập phiếu mượn.");
+                }
+            });
+
+            // Khởi tạo khi mở lại từ phiếu tạm
+            renderCart();
+            if (draft.memberCode) {
+                checkMember(draft.memberCode);
+            }
+        });
+    </script>
+}

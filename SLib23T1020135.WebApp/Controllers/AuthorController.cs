@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Mvc;
 using SLib23T1020135.BusinessLayer;
 using SLib23T1020135.Models.Entities;
+using SLib23T1020135.WebApp.AppCodes;
 
 namespace SLib23T1020135.WebApp.Controllers;
 [Authorize]
@@ -94,7 +95,7 @@ public class AuthorController(AuthorService _authorService) : Controller
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"[LỖI HỆ THỐNG - SaveData Tác giả]: {ex.Message}");
-            ModelState.AddModelError(string.Empty, ex.Message);
+            ModelState.AddModelError(string.Empty, ErrorMessageHelper.ToVietnamese(ex));
             ViewBag.Title = data.AuthorId == 0 ? "Bổ sung tác giả mới" : "Cập nhật thông tin tác giả";
             return View("Edit", data);
         }
@@ -133,7 +134,7 @@ public class AuthorController(AuthorService _authorService) : Controller
         catch (InvalidOperationException ex)
         {
             System.Diagnostics.Debug.WriteLine($"[CẢNH BÁO NGHIỆP VỤ - Xóa Tác giả ID {id}]: {ex.Message}");
-            TempData["ErrorMessage"] = ex.Message;
+            TempData["ErrorMessage"] = ErrorMessageHelper.ToVietnamese(ex);
             return RedirectToAction("Index");
         }
         catch (Exception ex)

@@ -46,6 +46,18 @@ builder.Services.AddScoped<MemberService>();
 builder.Services.AddScoped<IBookRepository, BookRepository>();
 builder.Services.AddScoped<BookService>();
 
+builder.Services.AddScoped<ILoanRepository, LoanRepository>();
+builder.Services.AddScoped<LoanService>();
+
+// Bật Session để lưu Phiếu tạm / Chờ lấy (Kho đóng giai đoạn 1)
+builder.Services.AddDistributedMemoryCache();
+builder.Services.AddSession(options =>
+{
+    options.IdleTimeout = TimeSpan.FromHours(4);
+    options.Cookie.HttpOnly = true;
+    options.Cookie.IsEssential = true;
+});
+
 builder.Services.AddHttpClient();
 
 // 1. Cấu hình Authentication bằng Cookie
@@ -86,6 +98,8 @@ if (!app.Environment.IsDevelopment())
 app.UseStaticFiles();
 
 app.UseRouting();
+
+app.UseSession(); // Kích hoạt Session
 
 app.UseAuthentication();
 app.UseAuthorization();

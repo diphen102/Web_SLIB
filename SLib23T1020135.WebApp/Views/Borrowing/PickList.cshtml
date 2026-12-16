@@ -1,0 +1,85 @@
+﻿@model IEnumerable<SLib23T1020135.Models.DTOs.PickListGroupDTO>
+
+@{
+    Layout = null;
+    var draft = ViewBag.Draft as SLib23T1020135.Models.DTOs.DraftLoanSession;
+    int stt = 1;
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <title>Phiếu lấy sách (Pick List) - @(draft?.MemberCode)</title>
+    <link rel="stylesheet" href="~/lib/adminlte/css/adminlte.css" />
+    <style>
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            padding: 24px;
+            background: #fff;
+            color: #000;
+        }
+
+        .pick-header {
+            border-bottom: 2px solid #333;
+            padding-bottom: 12px;
+            margin-bottom: 16px;
+        }
+
+        @@media print {
+            .no-print {
+                display: none !important;
+            }
+
+            body {
+                padding: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container" style="max-width: 820px;">
+        <div class="d-flex justify-content-between align-items-center mb-3 no-print">
+            <button type="button" class="btn btn-primary" onclick="window.print();">In / Xuất PDF</button>
+            <button type="button" class="btn btn-secondary" onclick="window.close();">Đóng</button>
+        </div>
+
+        <div class="pick-header">
+            <h4 class="fw-bold mb-1">PHIẾU LẤY SÁCH TRONG KHO (PICK LIST)</h4>
+            <div>Thời gian: <strong>@DateTime.Now.ToString("dd/MM/yyyy HH:mm")</strong></div>
+            <div>Bạn đọc: <strong>@draft?.MemberName (@draft?.MemberCode)</strong></div>
+            @if (!string.IsNullOrWhiteSpace(draft?.Notes))
+            {
+                <div>Ghi chú: @draft.Notes</div>
+            }
+        </div>
+
+        <table class="table table-bordered align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th class="text-center" style="width: 55px;">STT</th>
+                    <th style="width: 240px;">Vị trí kệ (A → Z)</th>
+                    <th>Tên đầu sách</th>
+                    <th class="text-center" style="width: 80px;">Số lượng</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td class="text-center">@(stt++)</td>
+                        <td class="fw-semibold">@item.LocationLabel</td>
+                        <td>@item.BookTitle</td>
+                        <td class="text-center fw-bold">@item.Quantity</td>
+                    </tr>
+                }
+            </tbody>
+            <tfoot>
+                <tr class="table-light">
+                    <td colspan="3" class="text-end fw-bold">Tổng cộng:</td>
+                    <td class="text-center fw-bold">@Model.Sum(x => x.Quantity)</td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+</body>
+</html>
