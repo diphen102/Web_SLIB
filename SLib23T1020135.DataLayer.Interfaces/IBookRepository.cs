@@ -14,12 +14,13 @@ namespace SLib23T1020135.DataLayer.Interfaces
             int publisherId = 0,
             int languageId = 0,
             int categoryId = 0,
-            bool onlyActive = true);
+            bool? isActive = true);
 
         Task<BookDTO?> GetAsync(int id);
         Task<int> AddAsync(Book entity);
         Task<bool> UpdateAsync(Book entity);
         Task<bool> SoftDeleteAsync(int id);
+        Task<bool> RestoreAsync(int id);
 
         // Tác giả của sách (BookAuthors)
         Task<IEnumerable<BookAuthorDTO>> ListAuthorsAsync(int bookId);

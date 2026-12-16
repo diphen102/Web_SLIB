@@ -107,9 +107,9 @@ public class BorrowingController(LoanService _loanService) : Controller
     }
 
     [HttpGet]
-    public async Task<IActionResult> SearchBooks(string searchValue = "")
+    public async Task<IActionResult> SearchBooks(string searchValue = "", bool onlyAvailable = true)
     {
-        var list = await _loanService.SearchAvailableBooksAsync(searchValue);
+        var list = await _loanService.SearchAvailableBooksAsync(searchValue, onlyAvailable);
         return Json(list);
     }
 
@@ -263,6 +263,17 @@ public class BorrowingController(LoanService _loanService) : Controller
             return RedirectToAction("Index");
 
         ViewBag.Title = $"Chi tiết phiếu mượn {loan.LoanCode}";
+        ViewBag.Items = await _loanService.ListLoanItemsAsync(id);
+        return View(loan);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Print(int id)
+    {
+        var loan = await _loanService.GetLoanAsync(id);
+        if (loan == null)
+            return RedirectToAction("Index");
+
         ViewBag.Items = await _loanService.ListLoanItemsAsync(id);
         return View(loan);
     }

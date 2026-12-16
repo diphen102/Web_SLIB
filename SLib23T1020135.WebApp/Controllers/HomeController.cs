@@ -1,22 +1,27 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using SLib23T1020135.BusinessLayer;
+using SLib23T1020135.Models.DTOs;
 using SLib23T1020135.WebApp.Models;
 using System.Diagnostics;
 
 namespace SLib23T1020135.WebApp.Controllers;
 [Authorize]
-public class HomeController : Controller
+public class HomeController(ILogger<HomeController> _logger, LoanService _loanService) : Controller
 {
-    private readonly ILogger<HomeController> _logger;
-
-    public HomeController(ILogger<HomeController> logger)
+    public async Task<IActionResult> Index()
     {
-        _logger = logger;
-    }
-
-    public IActionResult Index()
-    {
-        return View();
+        DashboardDTO model;
+        try
+        {
+            model = await _loanService.GetDashboardStatsAsync();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Lỗi tải thống kê Dashboard.");
+            model = new DashboardDTO();
+        }
+        return View(model);
     }
 
     public IActionResult Privacy()

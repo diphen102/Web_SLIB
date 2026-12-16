@@ -25,12 +25,12 @@ namespace SLib23T1020135.BusinessLayer
             int publisherId = 0,
             int languageId = 0,
             int categoryId = 0,
-            bool onlyActive = true)
+            bool? isActive = true)
         {
             if (page <= 0) page = 1;
             if (pageSize <= 0) pageSize = 10;
 
-            return await _bookRepository.ListAsync(page, pageSize, searchValue, publisherId, languageId, categoryId, onlyActive);
+            return await _bookRepository.ListAsync(page, pageSize, searchValue, publisherId, languageId, categoryId, isActive);
         }
 
         public async Task<BookDTO?> GetAsync(int id)
@@ -85,6 +85,21 @@ namespace SLib23T1020135.BusinessLayer
                 throw new KeyNotFoundException($"Không tìm thấy đầu sách có mã ID = {id}.");
 
             return await _bookRepository.SoftDeleteAsync(id);
+        }
+
+        /// <summary>
+        /// Khôi phục đầu sách đã xóa mềm (cập nhật IsActive = true).
+        /// </summary>
+        public async Task<bool> RestoreAsync(int id)
+        {
+            if (id <= 0)
+                throw new ArgumentException("Mã đầu sách phải lớn hơn 0.", nameof(id));
+
+            var existingBook = await _bookRepository.GetAsync(id);
+            if (existingBook == null)
+                throw new KeyNotFoundException($"Không tìm thấy đầu sách có mã ID = {id}.");
+
+            return await _bookRepository.RestoreAsync(id);
         }
 
         #endregion

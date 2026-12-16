@@ -10,6 +10,8 @@
     int publisherId = ViewBag.PublisherId ?? 0;
     int languageId = ViewBag.LanguageId ?? 0;
     int categoryId = ViewBag.CategoryId ?? 0;
+    bool? isActive = ViewBag.IsActive as bool?;
+    string isActiveParam = isActive.HasValue ? isActive.Value.ToString().ToLower() : "";
 
     var publishers = ViewBag.Publishers as IEnumerable<Publisher>;
     var languages = ViewBag.Languages as IEnumerable<Language>;
@@ -61,9 +63,17 @@
                     </select>
                 </div>
 
-                <div class="col-md-12 col-lg-6">
+                <div class="col-md-4 col-lg-2">
+                    <select name="isActive" class="form-select">
+                        <option value="true" selected="@(isActive == true)">Đang sử dụng</option>
+                        <option value="false" selected="@(isActive == false)">Ngừng sử dụng</option>
+                        <option value="" selected="@(isActive == null)">-- Tất cả --</option>
+                    </select>
+                </div>
+
+                <div class="col-md-8 col-lg-4">
                     <div class="input-group">
-                        <input type="text" name="searchValue" class="form-control" placeholder="Tìm theo nhan đề, nhan đề phụ hoặc tên tác giả..." value="@searchValue" />
+                        <input type="text" name="searchValue" class="form-control" placeholder="Tìm nhan đề, phụ đề hoặc tác giả..." value="@searchValue" />
                         <button type="submit" class="btn btn-primary">
                             <i class="bi bi-search me-1"></i> Tìm kiếm
                         </button>
@@ -156,13 +166,26 @@
                                                 <i class="bi bi-trash"></i>
                                             </button>
                                         </form> *@
-                                        <form action="~/Book/Delete" method="post" class="d-inline" data-title="@item.Title"
-                                              onsubmit="return confirm('Xác nhận xóa đầu sách \'' + this.dataset.title + '\'?');">
-                                            <input type="hidden" name="id" value="@item.BookId" />
-                                            <button type="submit" class="btn btn-sm btn-outline-danger" title="Xóa đầu sách">
-                                                <i class="bi bi-trash"></i>
-                                            </button>
-                                        </form>
+                                        @if (item.IsActive)
+                                        {
+                                            <form action="~/Book/Delete" method="post" class="d-inline" data-title="@item.Title"
+                                                  onsubmit="return confirm('Xác nhận xóa đầu sách \'' + this.dataset.title + '\'?');">
+                                                <input type="hidden" name="id" value="@item.BookId" />
+                                                <button type="submit" class="btn btn-sm btn-outline-danger" title="Xóa mềm đầu sách">
+                                                    <i class="bi bi-trash"></i>
+                                                </button>
+                                            </form>
+                                        }
+                                        else
+                                        {
+                                            <form action="~/Book/Restore" method="post" class="d-inline" data-title="@item.Title"
+                                                  onsubmit="return confirm('Khôi phục đầu sách \'' + this.dataset.title + '\'?');">
+                                                <input type="hidden" name="id" value="@item.BookId" />
+                                                <button type="submit" class="btn btn-sm btn-outline-primary" title="Khôi phục đầu sách">
+                                                    <i class="bi bi-arrow-counterclockwise"></i>
+                                                </button>
+                                            </form>
+                                        }
                                     </div>
                                 </td>
                             </tr>
@@ -179,16 +202,16 @@
             <nav>
                 <ul class="pagination justify-content-center mb-0">
                     <li class="page-item @(page <= 1 ? "disabled" : "")">
-                        <a class="page-link" href="~/Book/Index?page=@(page - 1)&pageSize=@pageSize&searchValue=@searchValue&publisherId=@publisherId&languageId=@languageId&categoryId=@categoryId">Trước</a>
+                        <a class="page-link" href="~/Book/Index?page=@(page - 1)&pageSize=@pageSize&searchValue=@searchValue&publisherId=@publisherId&languageId=@languageId&categoryId=@categoryId&isActive=@isActiveParam">Trước</a>
                     </li>
                     @for (int p = 1; p <= pageCount; p++)
                     {
                         <li class="page-item @(p == page ? "active" : "")">
-                            <a class="page-link" href="~/Book/Index?page=@p&pageSize=@pageSize&searchValue=@searchValue&publisherId=@publisherId&languageId=@languageId&categoryId=@categoryId">@p</a>
+                            <a class="page-link" href="~/Book/Index?page=@p&pageSize=@pageSize&searchValue=@searchValue&publisherId=@publisherId&languageId=@languageId&categoryId=@categoryId&isActive=@isActiveParam">@p</a>
                         </li>
                     }
                     <li class="page-item @(page >= pageCount ? "disabled" : "")">
-                        <a class="page-link" href="~/Book/Index?page=@(page + 1)&pageSize=@pageSize&searchValue=@searchValue&publisherId=@publisherId&languageId=@languageId&categoryId=@categoryId">Sau</a>
+                        <a class="page-link" href="~/Book/Index?page=@(page + 1)&pageSize=@pageSize&searchValue=@searchValue&publisherId=@publisherId&languageId=@languageId&categoryId=@categoryId&isActive=@isActiveParam">Sau</a>
                     </li>
                 </ul>
             </nav>

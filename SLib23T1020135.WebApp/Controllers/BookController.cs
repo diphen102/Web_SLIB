@@ -27,12 +27,13 @@ namespace SLib23T1020135.WebApp.Controllers
             string searchValue = "",
             int publisherId = 0,
             int languageId = 0,
-            int categoryId = 0)
+            int categoryId = 0,
+            bool? isActive = true)
         {
             try
             {
                 var (data, totalCount) = await _bookService.ListAsync(
-                    page, pageSize, searchValue, publisherId, languageId, categoryId, onlyActive: true);
+                    page, pageSize, searchValue, publisherId, languageId, categoryId, isActive);
 
                 int pageCount = (int)Math.Ceiling((double)totalCount / pageSize);
                 if (pageCount == 0) pageCount = 1;
@@ -45,6 +46,7 @@ namespace SLib23T1020135.WebApp.Controllers
                 ViewBag.PublisherId = publisherId;
                 ViewBag.LanguageId = languageId;
                 ViewBag.CategoryId = categoryId;
+                ViewBag.IsActive = isActive;
 
                 ViewBag.Publishers = await _publisherService.ListAsync();
                 ViewBag.Languages = await _languageService.ListAsync();
@@ -171,6 +173,21 @@ namespace SLib23T1020135.WebApp.Controllers
                 TempData["ErrorMessage"] = ErrorMessageHelper.ToVietnamese(ex);
             }
             return RedirectToAction("Index");
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> Restore(int id)
+        {
+            try
+            {
+                await _bookService.RestoreAsync(id);
+                TempData["SuccessMessage"] = "Đã khôi phục đầu sách hoạt động trở lại.";
+            }
+            catch (Exception ex)
+            {
+                TempData["ErrorMessage"] = ErrorMessageHelper.ToVietnamese(ex);
+            }
+            return RedirectToAction("Index", new { isActive = false });
         }
 
         #region Lưu danh sách Tác giả & Phân loại (Dual-List)

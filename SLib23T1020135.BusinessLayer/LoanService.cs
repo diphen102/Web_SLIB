@@ -36,6 +36,9 @@ namespace SLib23T1020135.BusinessLayer
         public Task<IEnumerable<LoanItemDTO>> ListLoanItemsAsync(int loanId)
             => _loanRepository.ListLoanItemsAsync(loanId);
 
+        public Task<DashboardDTO> GetDashboardStatsAsync()
+            => _loanRepository.GetDashboardStatsAsync();
+
         #endregion
 
         #region 2. Kiểm tra bạn đọc & Tra cứu kho đóng
@@ -96,8 +99,8 @@ namespace SLib23T1020135.BusinessLayer
         public Task<IEnumerable<MemberSelectDTO>> SearchMembersForLoanAsync(string searchValue = "")
             => _loanRepository.SearchMembersForLoanAsync(searchValue);
 
-        public Task<IEnumerable<BookAvailabilityDTO>> SearchAvailableBooksAsync(string searchValue = "")
-            => _loanRepository.SearchAvailableBooksAsync(searchValue);
+        public Task<IEnumerable<BookAvailabilityDTO>> SearchAvailableBooksAsync(string searchValue = "", bool onlyAvailable = true)
+            => _loanRepository.SearchAvailableBooksAsync(searchValue, onlyAvailable);
 
         public Task<IEnumerable<BookCopyLookupDTO>> ListAvailableCopiesByBookAsync(int bookId)
             => _loanRepository.ListAvailableCopiesByBookAsync(bookId);

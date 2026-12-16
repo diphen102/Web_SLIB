@@ -20,7 +20,7 @@ namespace SLib23T1020135.DataLayer.Interfaces
         // 2. Kiểm tra bạn đọc & Tra cứu tạo phiếu (Kho đóng 2 giai đoạn)
         Task<MemberLoanValidationDTO?> GetMemberValidationAsync(string memberCode);
         Task<IEnumerable<MemberSelectDTO>> SearchMembersForLoanAsync(string searchValue = "");
-        Task<IEnumerable<BookAvailabilityDTO>> SearchAvailableBooksAsync(string searchValue = "");
+        Task<IEnumerable<BookAvailabilityDTO>> SearchAvailableBooksAsync(string searchValue = "", bool onlyAvailable = true);
         Task<IEnumerable<BookCopyLookupDTO>> ListAvailableCopiesByBookAsync(int bookId);
         Task<BookCopyLookupDTO?> GetCopyByBarcodeAsync(string barcode);
 
@@ -40,5 +40,8 @@ namespace SLib23T1020135.DataLayer.Interfaces
         // 5. Tìm lại sách đã báo mất (trong vòng 21 ngày - hoàn 80% tiền phạt)
         Task<LoanItemDTO?> GetLoanItemAsync(int loanItemId);
         Task<bool> RecoverLostItemAsync(int loanItemId, string returnCondition, string recoverNote);
+
+        // 6. Thống kê Dashboard Trang chủ
+        Task<DashboardDTO> GetDashboardStatsAsync();
     }
 }

@@ -61,6 +61,7 @@ namespace SLib23T1020135.Models.DTOs
         public int AvailableCopies { get; set; }
         public string LocationSummary { get; set; } = string.Empty;
         public string ConditionSummary { get; set; } = string.Empty;
+        public DateTime? NearestDueAt { get; set; }
     }
 
     /// <summary>
@@ -240,5 +241,16 @@ namespace SLib23T1020135.Models.DTOs
         public int ReturnedCount { get; set; }
         public int LostCount { get; set; }
         public decimal TotalFine { get; set; }
+    }
+
+    public class DashboardDTO
+    {
+        public int TotalActiveBooks { get; set; }
+        public int TotalCopies { get; set; }
+        public int AvailableCopies { get; set; }
+        public int ActiveLoansCount { get; set; }
+        public int OverdueItemsCount { get; set; }
+        public int ExpiringMembersCount { get; set; }
+        public List<ActiveBorrowedItemDTO> TopOverdueItems { get; set; } = new();
     }
 }

@@ -1,20 +1,140 @@
-﻿@{
+﻿@model SLib23T1020135.Models.DTOs.DashboardDTO
+
+@{
     ViewData["Title"] = "Trang chủ - Hệ thống Quản lý Thư viện";
 }
 
-<div class="container-fluid mt-4">
-    <!-- Banner Chào mừng -->
-    <div class="p-4 p-md-5 mb-4 rounded-3 bg-primary text-white shadow-sm position-relative overflow-hidden">
-        <div class="row align-items-center position-relative z-1">
-            <div class="col-lg-8">
-                <h1 class="display-6 fw-bold mb-2">Hệ thống Quản lý Thư viện SLib23T1020135</h1>
-                <p class="lead mb-3">Chào mừng bạn đến với bảng điều khiển trung tâm. Chọn các phân hệ bên dưới để quản lý dữ liệu danh mục, độc giả, đầu sách và phiếu mượn.</p>
-                <a href="#quick-access" class="btn btn-light btn-lg fw-semibold text-primary shadow-sm">
-                    <i class="bi bi-rocket-takeoff-fill me-2"></i>Khám phá danh mục
-                </a>
+<div class="container-fluid mt-3">
+    <!-- Banner & Lối tắt nghiệp vụ chính -->
+    <div class="p-4 mb-4 rounded-3 bg-primary text-white shadow-sm">
+        <div class="row align-items-center">
+            <div class="col-lg-7">
+                <h2 class="fw-bold mb-2">Hệ thống Quản lý Thư viện SLib</h2>
+                <p class="mb-3 opacity-75">Theo dõi nhanh tình hình mượn – trả sách và truy cập nhanh các phân hệ nghiệp vụ.</p>
+                <div class="d-flex flex-wrap gap-2">
+                    <a href="~/Borrowing/Create" class="btn btn-light fw-semibold text-primary shadow-sm">
+                        <i class="bi bi-plus-circle me-1"></i> Lập phiếu mượn
+                    </a>
+                    <a href="~/Returns/Index" class="btn btn-outline-light fw-semibold">
+                        <i class="bi bi-arrow-down-left-square me-1"></i> Trả sách / Gia hạn
+                    </a>
+                    <a href="~/Book/Index" class="btn btn-outline-light fw-semibold">
+                        <i class="bi bi-book me-1"></i> Quản lý đầu sách
+                    </a>
+                </div>
             </div>
-            <div class="col-lg-4 d-none d-lg-block text-center">
-                <i class="bi bi-book-half display-1 text-white-50"></i>
+            <div class="col-lg-5 d-none d-lg-block text-end">
+                <i class="bi bi-book-half display-2 text-white-50"></i>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4 THẺ THỐNG KÊ DASHBOARD -->
+    <div class="row g-3 mb-4">
+        <div class="col-sm-6 col-xl-3">
+            <div class="card border-0 shadow-sm border-start border-4 border-primary h-100">
+                <div class="card-body d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="text-muted small fw-semibold">Đầu sách / Bản sao sẵn sàng</div>
+                        <div class="fs-4 fw-bold text-primary">@Model.TotalActiveBooks <small class="fs-6 text-muted fw-normal">(@Model.AvailableCopies/@Model.TotalCopies cuốn)</small></div>
+                    </div>
+                    <i class="bi bi-bookshelf fs-1 text-primary opacity-25"></i>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-sm-6 col-xl-3">
+            <div class="card border-0 shadow-sm border-start border-4 border-success h-100">
+                <div class="card-body d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="text-muted small fw-semibold">Phiếu đang mượn (Active)</div>
+                        <div class="fs-4 fw-bold text-success">@Model.ActiveLoansCount</div>
+                    </div>
+                    <i class="bi bi-receipt fs-1 text-success opacity-25"></i>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-sm-6 col-xl-3">
+            <div class="card border-0 shadow-sm border-start border-4 border-danger h-100">
+                <div class="card-body d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="text-muted small fw-semibold">Sách đang quá hạn trả</div>
+                        <div class="fs-4 fw-bold text-danger">@Model.OverdueItemsCount</div>
+                    </div>
+                    <i class="bi bi-exclamation-triangle fs-1 text-danger opacity-25"></i>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-sm-6 col-xl-3">
+            <div class="card border-0 shadow-sm border-start border-4 border-warning h-100">
+                <div class="card-body d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="text-muted small fw-semibold">Thẻ sắp hết hạn (30 ngày)</div>
+                        <div class="fs-4 fw-bold text-warning">@Model.ExpiringMembersCount</div>
+                    </div>
+                    <i class="bi bi-person-exclamation fs-1 text-warning opacity-25"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- DANH SÁCH CẢNH BÁO SÁCH QUÁ HẠN -->
+    <div class="card card-outline card-danger shadow-sm border-0 mb-4">
+        <div class="card-header bg-white py-2">
+            <div class="d-flex justify-content-between align-items-center">
+                <h6 class="mb-0 fw-bold text-danger">
+                    <i class="bi bi-clock-history me-2"></i>Cảnh báo sách quá hạn cần nhắc trả
+                </h6>
+                <a href="~/Borrowing/Index?statusFilter=Overdue" class="btn btn-sm btn-outline-danger">Xem tất cả</a>
+            </div>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-sm table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th style="width: 120px;">Mã phiếu</th>
+                            <th>Bạn đọc</th>
+                            <th style="width: 125px;">Barcode</th>
+                            <th>Tên sách</th>
+                            <th class="text-center" style="width: 110px;">Hạn trả</th>
+                            <th class="text-center" style="width: 100px;">Quá hạn</th>
+                            <th class="text-center" style="width: 130px;">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (!Model.TopOverdueItems.Any())
+                        {
+                            <tr>
+                                <td colspan="7" class="text-center text-muted py-3">Hiện không có cuốn sách nào quá hạn trả.</td>
+                            </tr>
+                        }
+                        else
+                        {
+                            foreach (var item in Model.TopOverdueItems)
+                            {
+                                <tr>
+                                    <td><a href="~/Borrowing/Details/@item.LoanId" class="fw-bold text-decoration-none">@item.LoanCode</a></td>
+                                    <td class="small">
+                                        <span class="fw-semibold">@item.MemberName</span>
+                                        <span class="text-muted">(@item.MemberCode)</span>
+                                    </td>
+                                    <td class="fw-semibold text-primary">@item.Barcode</td>
+                                    <td class="small">@item.BookTitle</td>
+                                    <td class="text-center small">@item.DueAt.ToString("dd/MM/yyyy")</td>
+                                    <td class="text-center"><span class="badge bg-danger">@item.OverdueDays ngày</span></td>
+                                    <td class="text-center">
+                                        <a href="~/Returns/Index?memberCode=@item.MemberCode" class="btn btn-xs btn-outline-success py-0 px-2">
+                                            Thu hồi
+                                        </a>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
             </div>
         </div>
     </div>

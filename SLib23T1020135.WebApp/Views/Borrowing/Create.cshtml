@@ -62,7 +62,7 @@
                 <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
                     <h6 class="mb-0 fw-bold text-success"><i class="bi bi-basket2 me-2"></i>2. Danh sách sách mượn (<span id="lblCartCount">0</span>)</h6>
                     <button type="button" id="btnOpenSelectBook" class="btn btn-sm btn-outline-primary">
-                        <i class="bi bi-book me-1"></i> Giai đoạn 1: Chọn đầu sách (Kho đóng)
+                        <i class="bi bi-book me-1"></i> Chọn đầu sách
                     </button>
                 </div>
             </div>
@@ -71,7 +71,7 @@
                 <!-- Thanh quét Barcode (Giai đoạn 2) -->
                 <div class="row g-2 mb-3 p-2 bg-light rounded border align-items-end">
                     <div class="col-md-8">
-                        <label class="form-label small fw-bold mb-1">Giai đoạn 2: Quét / nhập Barcode thực tế sau khi lấy sách</label>
+                        <label class="form-label small fw-bold mb-1">Quét / nhập Barcode bản sao sách</label>
                         <input type="text" id="txtBarcode" class="form-control form-control-sm" placeholder="Quét hoặc gõ mã vạch bản sao rồi nhấn Enter..." />
                     </div>
                     <div class="col-md-4">
@@ -165,18 +165,25 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body">
-                <div class="input-group mb-3">
-                    <input type="text" id="txtSearchBookModal" class="form-control" placeholder="Tìm theo tên sách, ISBN hoặc tên tác giả..." />
-                    <button type="button" id="btnSearchBookModal" class="btn btn-primary">Tìm</button>
+                <div class="d-flex justify-content-between align-items-center mb-3 gap-3 flex-wrap">
+                    <div class="input-group flex-grow-1">
+                        <input type="text" id="txtSearchBookModal" class="form-control" placeholder="Tìm theo tên sách, ISBN hoặc tên tác giả..." />
+                        <button type="button" id="btnSearchBookModal" class="btn btn-primary">Tìm</button>
+                    </div>
+                    <div class="form-check form-switch mb-0 text-nowrap">
+                        <input class="form-check-input" type="checkbox" id="chkOnlyAvailableBooks" checked />
+                        <label class="form-check-label small fw-semibold" for="chkOnlyAvailableBooks">Chỉ hiện sách còn sẵn (Available)</label>
+                    </div>
                 </div>
                 <div class="table-responsive" style="max-height: 400px; overflow-y: auto;">
                     <table class="table table-sm table-bordered table-hover align-middle" id="bookModalTable">
                         <thead class="table-light">
                             <tr>
                                 <th>Đầu sách</th>
-                                <th style="width: 220px;">Vị trí kệ (Available)</th>
-                                <th style="width: 170px;">Tình trạng</th>
+                                <th style="width: 210px;">Vị trí kệ (Available)</th>
+                                <th style="width: 150px;">Tình trạng</th>
                                 <th class="text-center" style="width: 90px;">Khả dụng</th>
+                                <th class="text-center" style="width: 120px;">Hẹn trả gần nhất</th>
                                 <th class="text-center" style="width: 150px;">Số lượng lấy</th>
                             </tr>
                         </thead>
@@ -257,7 +264,7 @@
                 document.getElementById("lblCartCount").textContent = draft.items.length;
 
                 if (draft.items.length === 0) {
-                    tbody.innerHTML = `<tr><td colspan="5" class="text-center text-muted py-4">Giỏ sách đang trống. Hãy chọn đầu sách (Giai đoạn 1) hoặc quét Barcode (Giai đoạn 2).</td></tr>`;
+                    tbody.innerHTML = `<tr><td colspan="5" class="text-center text-muted py-4">Giỏ sách đang trống. Hãy chọn đầu sách hoặc quét Barcode.</td></tr>`;
                     return;
                 }
 
@@ -387,30 +394,47 @@
             // Modal Giai đoạn 1: Chọn đầu sách kho đóng
             async function loadBooksModal() {
                 const kw = document.getElementById("txtSearchBookModal").value;
-                const res = await fetch(`${urls.searchBooks}?searchValue=${encodeURIComponent(kw)}`);
+                const onlyAvailable = document.getElementById("chkOnlyAvailableBooks").checked;
+                const res = await fetch(`${urls.searchBooks}?searchValue=${encodeURIComponent(kw)}&onlyAvailable=${onlyAvailable}`);
                 const list = await res.json();
                 const tbody = document.querySelector("#bookModalTable tbody");
                 tbody.innerHTML = "";
+
+                if (list.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-3">Không tìm thấy đầu sách phù hợp.</td></tr>`;
+                    return;
+                }
+
                 list.forEach(b => {
                     const inCart = draft.items.filter(x => x.bookId === b.bookId).length;
+                    const isOut = b.availableCopies <= 0;
+                    const dueText = b.nearestDueAt ? formatDateVN(b.nearestDueAt) : "-";
                     const tr = document.createElement("tr");
+                    if (isOut) tr.classList.add("table-light", "text-muted");
+
                     tr.innerHTML = `
                         <td>
-                            <div class="fw-bold text-primary">${b.title}</div>
+                            <div class="fw-bold ${isOut ? 'text-secondary' : 'text-primary'}">${b.title}</div>
                             <small class="text-muted">${b.authorNames || ''}</small>
                         </td>
-                        <td class="small">${b.locationSummary}</td>
-                        <td class="small">${b.conditionSummary}</td>
-                        <td class="text-center"><span class="badge bg-info text-dark">${b.availableCopies} / ${b.totalCopies}</span></td>
+                        <td class="small">${b.locationSummary || (isOut ? '<span class="fst-italic">Đang mượn hết</span>' : '-')}</td>
+                        <td class="small">${b.conditionSummary || '-'}</td>
+                        <td class="text-center">
+                            <span class="badge ${isOut ? 'bg-secondary' : 'bg-info text-dark'}">${b.availableCopies} / ${b.totalCopies}</span>
+                        </td>
+                        <td class="text-center small fw-semibold ${isOut && b.nearestDueAt ? 'text-primary' : ''}">
+                            ${dueText}
+                        </td>
                         <td>
                             <div class="input-group input-group-sm">
-                                <input type="number" class="form-control qty-input" value="1" min="1" max="${b.availableCopies}" />
-                                <button type="button" class="btn btn-success btn-add-book-stage1"
+                                <input type="number" class="form-control qty-input" value="${isOut ? 0 : 1}" min="1" max="${Math.max(1, b.availableCopies)}" ${isOut ? 'disabled' : ''} />
+                                <button type="button" class="btn ${isOut ? 'btn-secondary' : 'btn-success'} btn-add-book-stage1"
                                         data-id="${b.bookId}"
                                         data-title="${b.title}"
                                         data-loc="${b.locationSummary}"
                                         data-avail="${b.availableCopies}"
-                                        data-incart="${inCart}">Thêm</button>
+                                        data-incart="${inCart}"
+                                        ${isOut ? 'disabled' : ''}>${isOut ? 'Hết sẵn' : 'Thêm'}</button>
                             </div>
                         </td>`;
                     tbody.appendChild(tr);
@@ -424,6 +448,7 @@
                 loadBooksModal();
             });
             document.getElementById("btnSearchBookModal").addEventListener("click", loadBooksModal);
+            document.getElementById("chkOnlyAvailableBooks").addEventListener("change", loadBooksModal);
             document.querySelector("#bookModalTable tbody").addEventListener("click", e => {
                 const btn = e.target.closest(".btn-add-book-stage1");
                 if (!btn) return;

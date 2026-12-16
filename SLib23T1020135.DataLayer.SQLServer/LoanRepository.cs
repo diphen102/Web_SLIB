@@ -229,11 +229,11 @@ namespace SLib23T1020135.DataLayer.SQLServer
             });
         }
 
-        public async Task<IEnumerable<BookAvailabilityDTO>> SearchAvailableBooksAsync(string searchValue = "")
+        public async Task<IEnumerable<BookAvailabilityDTO>> SearchAvailableBooksAsync(string searchValue = "", bool onlyAvailable = true)
         {
             using var connection = _dbHelper.GetConnection();
             const string sql = @"
-                SELECT TOP 40
+                SELECT TOP 200
                        b.BookId,
                        b.ISBN,
                        b.Title,
@@ -265,10 +265,17 @@ namespace SLib23T1020135.DataLayer.SQLServer
                                WHERE cp2.BookId = b.BookId AND cp2.CopyStatus = 'Available'
                                GROUP BY ISNULL(NULLIF(LTRIM(RTRIM(cp2.CopyCondition)), ''), 'Good')
                            ) t
-                       ), N'') AS ConditionSummary
+                       ), N'') AS ConditionSummary,
+                       (
+                           SELECT MIN(li.DueAt)
+                           FROM LoanItems li
+                           INNER JOIN BookCopies cp3 ON li.BookCopyId = cp3.BookCopyId
+                           WHERE cp3.BookId = b.BookId AND li.ItemStatus = 'Borrowed'
+                       ) AS NearestDueAt
                 FROM Books b
                 WHERE b.IsActive = 1
-                  AND EXISTS (SELECT 1 FROM BookCopies cp WHERE cp.BookId = b.BookId AND cp.CopyStatus = 'Available')
+                  AND EXISTS (SELECT 1 FROM BookCopies cp WHERE cp.BookId = b.BookId)
+                  AND (@OnlyAvailable = 0 OR EXISTS (SELECT 1 FROM BookCopies cp WHERE cp.BookId = b.BookId AND cp.CopyStatus = 'Available'))
                   AND (@HasSearch = 0
                        OR b.Title LIKE @SearchValue
                        OR b.Subtitle LIKE @SearchValue
@@ -278,10 +285,13 @@ namespace SLib23T1020135.DataLayer.SQLServer
                            INNER JOIN Authors a ON ba.AuthorId = a.AuthorId
                            WHERE ba.BookId = b.BookId AND a.AuthorName LIKE @SearchValue
                        ))
-                ORDER BY b.Title ASC;";
+                ORDER BY
+                    CASE WHEN @OnlyAvailable = 0 AND (SELECT COUNT(1) FROM BookCopies cp WHERE cp.BookId = b.BookId AND cp.CopyStatus = 'Available') = 0 THEN 0 ELSE 1 END ASC,
+                    b.Title ASC;";
 
             return await connection.QueryAsync<BookAvailabilityDTO>(sql, new
             {
+                OnlyAvailable = onlyAvailable,
                 HasSearch = !string.IsNullOrWhiteSpace(searchValue),
                 SearchValue = $"%{searchValue?.Trim()}%"
             });
@@ -709,6 +719,63 @@ namespace SLib23T1020135.DataLayer.SQLServer
                 await transaction.RollbackAsync();
                 throw;
             }
+        }
+
+        #endregion
+
+        #region 6. Thống kê Dashboard Trang chủ
+
+        public async Task<DashboardDTO> GetDashboardStatsAsync()
+        {
+            using var connection = _dbHelper.GetConnection();
+            const string sql = @"
+                SELECT
+                    (SELECT COUNT(1) FROM Books WHERE IsActive = 1) AS TotalActiveBooks,
+                    (SELECT COUNT(1) FROM BookCopies) AS TotalCopies,
+                    (SELECT COUNT(1) FROM BookCopies WHERE CopyStatus = 'Available') AS AvailableCopies,
+                    (SELECT COUNT(1) FROM Loans WHERE LoanStatus = 'Active') AS ActiveLoansCount,
+                    (SELECT COUNT(1) FROM LoanItems li
+                     INNER JOIN Loans l ON li.LoanId = l.LoanId
+                     WHERE l.LoanStatus = 'Active' AND li.ItemStatus = 'Borrowed'
+                       AND CAST(li.DueAt AS DATE) < CAST(GETDATE() AS DATE)) AS OverdueItemsCount,
+                    (SELECT COUNT(1) FROM Members
+                     WHERE MemberStatus = 'Active'
+                       AND ExpiredAt IS NOT NULL
+                       AND CAST(ExpiredAt AS DATE) BETWEEN CAST(GETDATE() AS DATE) AND DATEADD(DAY, 30, CAST(GETDATE() AS DATE))) AS ExpiringMembersCount;
+
+                SELECT TOP 8
+                       li.LoanItemId,
+                       li.LoanId,
+                       l.LoanCode,
+                       m.MemberId,
+                       m.MemberCode,
+                       m.FullName AS MemberName,
+                       m.MemberStatus,
+                       m.ExpiredAt AS MemberExpiredAt,
+                       bc.BookCopyId,
+                       bc.Barcode,
+                       b.Title AS BookTitle,
+                       ISNULL(loc.LocationName, N'') AS LocationName,
+                       l.BorrowedAt,
+                       li.DueAt,
+                       ISNULL(NULLIF(LTRIM(RTRIM(bc.CopyCondition)), ''), 'Good') AS BorrowCondition,
+                       ISNULL(NULLIF(LTRIM(RTRIM(bc.CopyCondition)), ''), 'Good') AS ReturnCondition,
+                       bc.AcquisitionPrice
+                FROM LoanItems li
+                INNER JOIN Loans l ON li.LoanId = l.LoanId
+                INNER JOIN Members m ON l.MemberId = m.MemberId
+                INNER JOIN BookCopies bc ON li.BookCopyId = bc.BookCopyId
+                INNER JOIN Books b ON bc.BookId = b.BookId
+                LEFT JOIN Locations loc ON bc.LocationId = loc.LocationId
+                WHERE l.LoanStatus = 'Active'
+                  AND li.ItemStatus = 'Borrowed'
+                  AND CAST(li.DueAt AS DATE) < CAST(GETDATE() AS DATE)
+                ORDER BY li.DueAt ASC;";
+
+            using var multi = await connection.QueryMultipleAsync(sql);
+            var stats = await multi.ReadFirstOrDefaultAsync<DashboardDTO>() ?? new DashboardDTO();
+            stats.TopOverdueItems = (await multi.ReadAsync<ActiveBorrowedItemDTO>()).ToList();
+            return stats;
         }
 
         #endregion

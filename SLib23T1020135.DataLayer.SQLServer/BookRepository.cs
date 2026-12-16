@@ -23,7 +23,7 @@ namespace SLib23T1020135.DataLayer.SQLServer
             int publisherId = 0,
             int languageId = 0,
             int categoryId = 0,
-            bool onlyActive = true)
+            bool? isActive = true)
         {
             using var connection = _dbHelper.GetConnection();
 
@@ -34,13 +34,13 @@ namespace SLib23T1020135.DataLayer.SQLServer
                 PublisherId = publisherId,
                 LanguageId = languageId,
                 CategoryId = categoryId,
-                OnlyActive = onlyActive,
+                IsActive = isActive,
                 Offset = (page - 1) * pageSize,
                 PageSize = pageSize
             };
 
             const string whereClause = @"
-                WHERE (@OnlyActive = 0 OR b.IsActive = 1)
+                WHERE (@IsActive IS NULL OR b.IsActive = @IsActive)
                   AND (@HasSearch = 0 
                        OR b.Title LIKE @SearchValue 
                        OR b.Subtitle LIKE @SearchValue 
@@ -137,6 +137,17 @@ namespace SLib23T1020135.DataLayer.SQLServer
             const string sql = @"
                 UPDATE Books 
                 SET IsActive = 0, UpdatedAt = GETDATE() 
+                WHERE BookId = @Id";
+            var rows = await connection.ExecuteAsync(sql, new { Id = id });
+            return rows > 0;
+        }
+
+        public async Task<bool> RestoreAsync(int id)
+        {
+            using var connection = _dbHelper.GetConnection();
+            const string sql = @"
+                UPDATE Books 
+                SET IsActive = 1, UpdatedAt = GETDATE() 
                 WHERE BookId = @Id";
             var rows = await connection.ExecuteAsync(sql, new { Id = id });
             return rows > 0;
