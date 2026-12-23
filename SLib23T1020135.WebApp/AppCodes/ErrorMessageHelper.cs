@@ -38,7 +38,18 @@ namespace SLib23T1020135.WebApp.AppCodes
             }
 
             // Các lỗi nghiệp vụ do tầng BusinessLayer chủ động throw (đã viết bằng tiếng Việt)
-            if (current is ArgumentException || current is InvalidOperationException || current is KeyNotFoundException)
+            if (current is ArgumentException argEx)
+            {
+                string msg = argEx.Message ?? "Dữ liệu không hợp lệ.";
+                if (!string.IsNullOrEmpty(argEx.ParamName))
+                {
+                    msg = msg.Replace($" (Parameter '{argEx.ParamName}')", string.Empty)
+                             .Replace($"{Environment.NewLine}Parameter name: {argEx.ParamName}", string.Empty);
+                }
+                return msg.Trim();
+            }
+
+            if (current is InvalidOperationException || current is KeyNotFoundException)
             {
                 return current.Message ?? "Dữ liệu không hợp lệ.";
             }

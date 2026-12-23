@@ -5,7 +5,7 @@ using SLib23T1020135.Models.DTOs;
 using SLib23T1020135.WebApp.AppCodes;
 
 namespace SLib23T1020135.WebApp.Controllers;
-[Authorize(Roles = $"{WebUserRoles.Administrator}")]
+[Authorize]
 public class MemberController(MemberService _memberService, MemberTypeService _memberTypeService) : Controller
 {
     public async Task<IActionResult> Index(

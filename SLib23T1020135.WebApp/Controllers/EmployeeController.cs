@@ -5,7 +5,7 @@ using SLib23T1020135.Models.Entities;
 using SLib23T1020135.WebApp.AppCodes;
 
 namespace SLib23T1020135.WebApp.Controllers;
-[Authorize]
+[Authorize(Roles = $"{WebUserRoles.Administrator}")]
 
 public class EmployeeController(EmployeeService _employeeService) : Controller
 {
