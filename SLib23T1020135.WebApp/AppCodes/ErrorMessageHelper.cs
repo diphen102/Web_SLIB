@@ -40,7 +40,7 @@ namespace SLib23T1020135.WebApp.AppCodes
             // Các lỗi nghiệp vụ do tầng BusinessLayer chủ động throw (đã viết bằng tiếng Việt)
             if (current is ArgumentException || current is InvalidOperationException || current is KeyNotFoundException)
             {
-                return current.Message;
+                return current.Message ?? "Dữ liệu không hợp lệ.";
             }
 
             if (current is TimeoutException || current is TaskCanceledException)
@@ -58,6 +58,8 @@ namespace SLib23T1020135.WebApp.AppCodes
 
         private static string TranslateDuplicateMessage(string msg)
         {
+            if (msg.Contains("UX_LoanItems_ActiveCopy", StringComparison.OrdinalIgnoreCase))
+                return "Bản sao sách này đang nằm trong một phiếu mượn chưa hoàn tất trả. Vui lòng kiểm tra lại.";
             if (msg.Contains("ISBN", StringComparison.OrdinalIgnoreCase))
                 return "Mã ISBN này đã tồn tại trong hệ thống (bao gồm cả đầu sách đã ngừng sử dụng). Vui lòng kiểm tra lại.";
             if (msg.Contains("Barcode", StringComparison.OrdinalIgnoreCase))

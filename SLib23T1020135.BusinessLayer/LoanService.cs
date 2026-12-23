@@ -184,7 +184,24 @@ namespace SLib23T1020135.BusinessLayer
                 if (input.IsLost) summary.LostCount++;
                 else summary.ReturnedCount++;
 
-                summary.TotalFine += activeItem.EstimatedFine;
+                decimal fine = activeItem.EstimatedFine;
+                summary.TotalFine += fine;
+
+                summary.Items.Add(new ReturnReceiptItemDTO
+                {
+                    LoanCode = activeItem.LoanCode,
+                    MemberCode = activeItem.MemberCode,
+                    MemberName = activeItem.MemberName,
+                    Barcode = activeItem.Barcode,
+                    BookTitle = activeItem.BookTitle,
+                    DueAt = activeItem.DueAt,
+                    OverdueDays = activeItem.OverdueDays,
+                    BorrowCondition = activeItem.BorrowCondition,
+                    ReturnCondition = cond,
+                    IsLost = input.IsLost,
+                    Fine = fine,
+                    Notes = string.IsNullOrWhiteSpace(input.Notes) ? null : input.Notes.Trim()
+                });
             }
 
             var groups = inputs.GroupBy(x => new

@@ -345,7 +345,11 @@ namespace SLib23T1020135.DataLayer.SQLServer
                        ISNULL(loc.LocationName, N'Chưa xếp kệ') AS LocationName,
                        cp.CopyCondition,
                        cp.CopyStatus,
-                       cp.AcquisitionPrice
+                       cp.AcquisitionPrice,
+                       CAST(CASE WHEN ISNULL(cp.Notes, N'') LIKE N'%[[]REF]%'
+                                   OR ISNULL(b.Description, N'') LIKE N'%[[]REF]%'
+                                 THEN 1 ELSE 0 END AS BIT) AS IsReferenceOnly,
+                       (SELECT COUNT(1) FROM BookCopies cp2 WHERE cp2.BookId = cp.BookId AND cp2.CopyStatus = 'Available') AS AvailableCopiesOfBook
                 FROM BookCopies cp
                 INNER JOIN Books b ON cp.BookId = b.BookId
                 LEFT JOIN Locations loc ON cp.LocationId = loc.LocationId
@@ -369,7 +373,11 @@ namespace SLib23T1020135.DataLayer.SQLServer
                        ISNULL(loc.LocationName, N'Chưa xếp kệ') AS LocationName,
                        cp.CopyCondition,
                        cp.CopyStatus,
-                       cp.AcquisitionPrice
+                       cp.AcquisitionPrice,
+                       CAST(CASE WHEN ISNULL(cp.Notes, N'') LIKE N'%[[]REF]%'
+                                   OR ISNULL(b.Description, N'') LIKE N'%[[]REF]%'
+                                 THEN 1 ELSE 0 END AS BIT) AS IsReferenceOnly,
+                       (SELECT COUNT(1) FROM BookCopies cp2 WHERE cp2.BookId = cp.BookId AND cp2.CopyStatus = 'Available') AS AvailableCopiesOfBook
                 FROM BookCopies cp
                 INNER JOIN Books b ON cp.BookId = b.BookId
                 LEFT JOIN Locations loc ON cp.LocationId = loc.LocationId
@@ -407,11 +415,9 @@ namespace SLib23T1020135.DataLayer.SQLServer
                 const string checkBorrowedSql = @"
                     SELECT CASE WHEN EXISTS (
                         SELECT 1
-                        FROM LoanItems li
-                        INNER JOIN Loans l ON li.LoanId = l.LoanId
-                        WHERE li.BookCopyId = @BookCopyId
-                          AND l.LoanStatus = 'Active'
-                          AND li.ItemStatus = 'Borrowed'
+                        FROM LoanItems
+                        WHERE BookCopyId = @BookCopyId
+                          AND ItemStatus = 'Borrowed'
                     ) THEN 1 ELSE 0 END;";
 
                 const string updateCopySql = @"
@@ -473,6 +479,7 @@ namespace SLib23T1020135.DataLayer.SQLServer
                        m.FullName AS MemberName,
                        m.MemberStatus,
                        m.ExpiredAt AS MemberExpiredAt,
+                       mt.LoanPeriodDays,
                        bc.BookCopyId,
                        bc.Barcode,
                        b.Title AS BookTitle,
@@ -485,6 +492,7 @@ namespace SLib23T1020135.DataLayer.SQLServer
                 FROM LoanItems li
                 INNER JOIN Loans l ON li.LoanId = l.LoanId
                 INNER JOIN Members m ON l.MemberId = m.MemberId
+                INNER JOIN MemberTypes mt ON m.MemberTypeId = mt.MemberTypeId
                 INNER JOIN BookCopies bc ON li.BookCopyId = bc.BookCopyId
                 INNER JOIN Books b ON bc.BookId = b.BookId
                 LEFT JOIN Locations loc ON bc.LocationId = loc.LocationId
@@ -614,6 +622,24 @@ namespace SLib23T1020135.DataLayer.SQLServer
             if (invalidCount > 0)
             {
                 throw new InvalidOperationException("Không thể gia hạn: có sách đã quá hạn trả hoặc thẻ bạn đọc đã hết hạn / bị khóa.");
+            }
+
+            const string limitSql = @"
+                SELECT DISTINCT m.FullName + N' (' + m.MemberCode + N' - tối đa ' + CAST(mt.LoanPeriodDays AS NVARCHAR(10)) + N' ngày)'
+                FROM LoanItems li
+                INNER JOIN Loans l ON li.LoanId = l.LoanId
+                INNER JOIN Members m ON l.MemberId = m.MemberId
+                INNER JOIN MemberTypes mt ON m.MemberTypeId = mt.MemberTypeId
+                WHERE li.LoanItemId IN @LoanItemIds
+                  AND @ExtraDays > mt.LoanPeriodDays;";
+
+            var exceededMembers = (await connection.QueryAsync<string>(
+                limitSql, new { LoanItemIds = idList, ExtraDays = extraDays })).ToList();
+
+            if (exceededMembers.Count > 0)
+            {
+                throw new InvalidOperationException(
+                    $"Không thể gia hạn {extraDays} ngày vì vượt quá số ngày mượn tối đa của hạng thẻ đối với độc giả: {string.Join(", ", exceededMembers)}.");
             }
 
             const string updateSql = @"
@@ -809,6 +835,7 @@ namespace SLib23T1020135.DataLayer.SQLServer
                        m.FullName AS MemberName,
                        m.MemberStatus,
                        m.ExpiredAt AS MemberExpiredAt,
+                       mt.LoanPeriodDays,
                        bc.BookCopyId,
                        bc.Barcode,
                        b.Title AS BookTitle,
@@ -821,6 +848,7 @@ namespace SLib23T1020135.DataLayer.SQLServer
                 FROM LoanItems li
                 INNER JOIN Loans l ON li.LoanId = l.LoanId
                 INNER JOIN Members m ON l.MemberId = m.MemberId
+                INNER JOIN MemberTypes mt ON m.MemberTypeId = mt.MemberTypeId
                 INNER JOIN BookCopies bc ON li.BookCopyId = bc.BookCopyId
                 INNER JOIN Books b ON bc.BookId = b.BookId
                 LEFT JOIN Locations loc ON bc.LocationId = loc.LocationId

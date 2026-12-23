@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using SLib23T1020135.BusinessLayer;
 using SLib23T1020135.Models.DTOs;
 using SLib23T1020135.Models.Entities;
+using SLib23T1020135.WebApp.AppCodes;
 using System.Text.Json;
 
 namespace SLib23T1020135.WebApp.Controllers;
@@ -133,6 +134,9 @@ public class BorrowingController(LoanService _loanService) : Controller
         if (copy.CopyStatus != "Available")
             return Json(new { found = false, message = $"Cuốn '{copy.BookTitle}' ({copy.Barcode}) đang ở trạng thái '{copy.CopyStatus}', không thể cho mượn." });
 
+        if (copy.IsReferenceOnly)
+            return Json(new { found = false, message = $"Cuốn '{copy.BookTitle}' ({copy.Barcode}) được đánh dấu [REF] (sách quý hiếm / tài liệu tham khảo), chỉ đọc tại chỗ, không cho mượn mang về." });
+
         return Json(new { found = true, copy });
     }
 
@@ -247,7 +251,8 @@ public class BorrowingController(LoanService _loanService) : Controller
         }
         catch (Exception ex)
         {
-            return BadRequest(new { success = false, message = ex.Message });
+            System.Diagnostics.Debug.WriteLine($"[LỖI HỆ THỐNG - ConfirmLoan]: {ex.Message}");
+            return BadRequest(new { success = false, message = ErrorMessageHelper.ToVietnamese(ex) });
         }
     }
 
@@ -288,7 +293,8 @@ public class BorrowingController(LoanService _loanService) : Controller
         }
         catch (Exception ex)
         {
-            TempData["ErrorMessage"] = ex.Message;
+            System.Diagnostics.Debug.WriteLine($"[LỖI HỆ THỐNG - ExtendItem]: {ex.Message}");
+            TempData["ErrorMessage"] = ErrorMessageHelper.ToVietnamese(ex);
         }
         return RedirectToAction("Details", new { id = loanId });
     }
@@ -303,7 +309,8 @@ public class BorrowingController(LoanService _loanService) : Controller
         }
         catch (Exception ex)
         {
-            TempData["ErrorMessage"] = ex.Message;
+            System.Diagnostics.Debug.WriteLine($"[LỖI HỆ THỐNG - ExtendItem]: {ex.Message}");
+            TempData["ErrorMessage"] = ErrorMessageHelper.ToVietnamese(ex);
         }
         return RedirectToAction("Details", new { id = loanId });
     }
@@ -318,7 +325,8 @@ public class BorrowingController(LoanService _loanService) : Controller
         }
         catch (Exception ex)
         {
-            TempData["ErrorMessage"] = ex.Message;
+            System.Diagnostics.Debug.WriteLine($"[LỖI HỆ THỐNG - ExtendItem]: {ex.Message}");
+            TempData["ErrorMessage"] = ErrorMessageHelper.ToVietnamese(ex);
         }
         return RedirectToAction("Details", new { id = loanId });
     }

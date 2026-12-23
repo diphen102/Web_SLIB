@@ -352,10 +352,23 @@
                     }
                 }
 
+                let expiryWarningHtml = "";
+                if (data.expiredAt) {
+                    const expDate = new Date(data.expiredAt);
+                    const today = new Date();
+                    today.setHours(0, 0, 0, 0);
+                    expDate.setHours(0, 0, 0, 0);
+                    const daysLeft = Math.round((expDate - today) / 86400000);
+                    if (daysLeft >= 0 && daysLeft <= 30) {
+                        expiryWarningHtml = `<div class="text-warning-emphasis fw-semibold mt-1"><i class="bi bi-exclamation-triangle-fill me-1"></i>Nhắc bạn đọc: Thẻ sắp hết hạn sau ${daysLeft} ngày (${formatDateVN(data.expiredAt)}).</div>`;
+                    }
+                }
+
                 box.className = "p-2 rounded border border-success bg-success-subtle text-dark small mb-3";
                 box.innerHTML = `
                     <div class="fw-bold text-success">${data.fullName} (${data.typeName})</div>
-                    <div>Đang giữ: <strong>${data.activeBorrowedCount}/${data.maxActiveLoans}</strong> | Còn được mượn: <strong>${remaining}</strong> cuốn | Hạn: <strong>${data.loanPeriodDays} ngày</strong></div>`;
+                    <div>Đang giữ: <strong>${data.activeBorrowedCount}/${data.maxActiveLoans}</strong> | Còn được mượn: <strong>${remaining}</strong> cuốn | Hạn: <strong>${data.loanPeriodDays} ngày</strong></div>
+                    ${expiryWarningHtml}`;
                 return true;
             }
 
@@ -581,6 +594,10 @@
                 }
 
                 const copy = data.copy;
+                const assignedSameBook = draft.items.filter(x => x.bookId === copy.bookId && x.bookCopyId > 0).length;
+                if (copy.availableCopiesOfBook - assignedSameBook <= 1) {
+                    if (!confirm(`CẢNH BÁO: '${copy.bookTitle}' (${copy.barcode}) là bản sao khả dụng CUỐI CÙNG trên kệ.\nBạn vẫn muốn cho mượn mang về chứ?`)) return;
+                }
                 if (copy.copyCondition === "Damaged") {
                     if (!confirm(`Bản sao '${copy.bookTitle}' (${copy.barcode}) đang ở tình trạng 'Damaged' (Hư hỏng). Vẫn cho mượn?`)) return;
                 }
@@ -642,17 +659,24 @@
 
                     copies.filter(c => !existingIds.has(c.bookCopyId)).forEach(c => {
                         const tr = document.createElement("tr");
-                        if (c.copyCondition === "Damaged") tr.classList.add("table-warning");
+                        if (c.isReferenceOnly) tr.classList.add("table-secondary");
+                        else if (c.copyCondition === "Damaged") tr.classList.add("table-warning");
                         tr.innerHTML = `
-                            <td class="fw-bold text-primary">${c.barcode}</td>
+                            <td class="fw-bold text-primary">
+                                ${c.barcode}
+                                ${c.isReferenceOnly ? '<span class="badge bg-dark ms-1">[REF] Đọc tại chỗ</span>' : ''}
+                            </td>
                             <td>${c.locationName}</td>
                             <td class="text-center">${c.copyCondition}</td>
                             <td class="text-center">
-                                <button type="button" class="btn btn-sm btn-success btn-choose-copy"
+                                <button type="button" class="btn btn-sm ${c.isReferenceOnly ? 'btn-secondary' : 'btn-success'} btn-choose-copy"
                                         data-id="${c.bookCopyId}"
                                         data-barcode="${c.barcode}"
                                         data-loc="${c.locationName}"
-                                        data-cond="${c.copyCondition}">Chọn</button>
+                                        data-cond="${c.copyCondition}"
+                                        data-bookid="${c.bookId}"
+                                        data-avail="${c.availableCopiesOfBook}"
+                                        ${c.isReferenceOnly ? 'disabled title="Sách tham khảo [REF] chỉ đọc tại chỗ"' : ''}>${c.isReferenceOnly ? 'Tại chỗ' : 'Chọn'}</button>
                             </td>`;
                         tbody.appendChild(tr);
                     });
@@ -664,6 +688,13 @@
             document.querySelector("#pickCopyTable tbody").addEventListener("click", e => {
                 const btn = e.target.closest(".btn-choose-copy");
                 if (!btn || pickingRowIndex < 0) return;
+
+                const bookId = parseInt(btn.dataset.bookid);
+                const availOfBook = parseInt(btn.dataset.avail) || 0;
+                const assignedSameBook = draft.items.filter(x => x.bookId === bookId && x.bookCopyId > 0).length;
+                if (availOfBook - assignedSameBook <= 1) {
+                    if (!confirm(`CẢNH BÁO: '${btn.dataset.barcode}' là bản sao khả dụng CUỐI CÙNG trên kệ. Bạn vẫn muốn cho mượn mang về chứ?`)) return;
+                }
 
                 if (btn.dataset.cond === "Damaged") {
                     if (!confirm(`Bản sao '${btn.dataset.barcode}' đang ở tình trạng 'Damaged'. Vẫn chọn cho mượn?`)) return;

@@ -95,9 +95,14 @@
                 </button>
             </div>
 
-            <button type="button" id="btnConfirmReturn" class="btn btn-success fw-semibold">
-                <i class="bi bi-check2-circle me-1"></i> Xác nhận trả sách
-            </button>
+            <div class="d-flex align-items-center gap-2">
+                <a id="btnPrintLastReceipt" href="~/Returns/PrintReceipt" target="_blank" class="btn btn-outline-secondary d-none">
+                    <i class="bi bi-printer me-1"></i> In biên nhận vừa trả
+                </a>
+                <button type="button" id="btnConfirmReturn" class="btn btn-success fw-semibold">
+                    <i class="bi bi-check2-circle me-1"></i> Xác nhận trả sách
+                </button>
+            </div>
         </div>
     </div>
 </div>
@@ -441,6 +446,25 @@
                 }
 
                 const extraDays = parseInt(document.getElementById("txtExtraDays").value) || 7;
+                if (extraDays < 1 || extraDays > 60) {
+                    alert("Số ngày gia hạn phải từ 1 đến 60 ngày.");
+                    return;
+                }
+
+                const exceededMap = new Map();
+                selected.forEach(x => {
+                    if (x.loanPeriodDays && extraDays > x.loanPeriodDays) {
+                        const key = x.memberCode || x.memberName;
+                        if (!exceededMap.has(key)) {
+                            exceededMap.set(key, `${x.memberName} (${x.memberCode} - tối đa ${x.loanPeriodDays} ngày)`);
+                        }
+                    }
+                });
+                if (exceededMap.size > 0) {
+                    alert(`Không thể gia hạn ${extraDays} ngày vì vượt quá số ngày mượn tối đa của hạng thẻ đối với độc giả:\n- ${Array.from(exceededMap.values()).join("\n- ")}`);
+                    return;
+                }
+
                 const res = await fetch(urls.extend, {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
@@ -464,6 +488,22 @@
                 const selected = cart.filter(x => x.isSelected);
                 if (selected.length === 0) { alert("Vui lòng chọn ít nhất 1 cuốn sách để trả!"); return; }
 
+                const memberMap = new Map();
+                selected.forEach(x => {
+                    const key = x.memberCode || x.memberName;
+                    if (!memberMap.has(key)) {
+                        memberMap.set(key, `${x.memberName} (${x.memberCode})`);
+                    }
+                });
+                const distinctMembers = Array.from(memberMap.values());
+
+                if (distinctMembers.length > 1) {
+                    const multiMsg = `CẢNH BÁO: Bạn đang xác nhận trả sách đồng thời của ${distinctMembers.length} độc giả khác nhau:\n`
+                        + `- ${distinctMembers.join("\n- ")}\n\n`
+                        + `Bạn có chắc chắn muốn tiếp tục trả gộp cho các độc giả này không?`;
+                    if (!confirm(multiMsg)) return;
+                }
+
                 const totalFine = selected.reduce((sum, x) => sum + calcFine(x), 0);
                 if (!confirm(`Xác nhận xử lý trả ${selected.length} cuốn sách?\nTổng tiền phạt dự kiến: ${totalFine.toLocaleString('vi-VN')} VNĐ`)) return;
 
@@ -486,7 +526,18 @@
                 const processedIds = new Set(selected.map(x => x.loanItemId));
                 cart = cart.filter(x => !processedIds.has(x.loanItemId));
                 renderTable();
-                alert(data.message);
+
+                const printBtn = document.getElementById("btnPrintLastReceipt");
+                if (data.receiptUrl) {
+                    printBtn.href = data.receiptUrl;
+                    printBtn.classList.remove("d-none");
+                }
+
+                if (data.receiptUrl && confirm(data.message + "\n\nBạn có muốn in Biên nhận trả sách không?")) {
+                    window.open(data.receiptUrl, "_blank");
+                } else {
+                    alert(data.message);
+                }
             });
 
             renderTable();

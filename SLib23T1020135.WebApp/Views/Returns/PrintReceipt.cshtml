@@ -1,0 +1,119 @@
+@model SLib23T1020135.Models.DTOs.ReturnReceiptDTO
+
+@{
+    Layout = null;
+    var members = Model.Items
+        .Select(x => $"{x.MemberName} ({x.MemberCode})")
+        .Distinct()
+        .ToList();
+    int stt = 1;
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <title>Biên nhận trả sách - @Model.ReturnedAt.ToString("dd/MM/yyyy HH:mm")</title>
+    <link rel="stylesheet" href="~/lib/adminlte/css/adminlte.css" />
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; padding: 24px; background: #fff; color: #000; }
+        .receipt-header { border-bottom: 2px solid #333; padding-bottom: 12px; margin-bottom: 16px; }
+        @@media print {
+            .no-print { display: none !important; }
+            body { padding: 0; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container" style="max-width: 880px;">
+        <div class="d-flex justify-content-between align-items-center mb-3 no-print">
+            <button type="button" class="btn btn-primary" onclick="window.print();">In / Xuất PDF</button>
+            <button type="button" class="btn btn-secondary" onclick="window.close();">Đóng</button>
+        </div>
+
+        <div class="receipt-header d-flex justify-content-between align-items-start">
+            <div>
+                <h4 class="fw-bold mb-1">BIÊN NHẬN TRẢ SÁCH &amp; THU PHẠT</h4>
+                <div>Thời gian xử lý: <strong>@Model.ReturnedAt.ToString("dd/MM/yyyy HH:mm")</strong></div>
+                <div>Bạn đọc: <strong>@string.Join(", ", members)</strong></div>
+            </div>
+            <div class="text-end">
+                <div>Thư viện <strong>SLib23T1020135</strong></div>
+                <div>Nhân viên nhận: <strong>@Model.EmployeeName</strong></div>
+            </div>
+        </div>
+
+        <table class="table table-bordered align-middle mb-4">
+            <thead class="table-light">
+                <tr>
+                    <th class="text-center" style="width: 45px;">STT</th>
+                    <th style="width: 110px;">Mã phiếu</th>
+                    <th style="width: 150px;">Bạn đọc</th>
+                    <th style="width: 115px;">Barcode</th>
+                    <th>Tên sách</th>
+                    <th class="text-center" style="width: 100px;">Hạn trả</th>
+                    <th class="text-center" style="width: 125px;">Kết quả</th>
+                    <th class="text-end" style="width: 105px;">Tiền phạt</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model.Items)
+                {
+                    <tr>
+                        <td class="text-center">@(stt++)</td>
+                        <td class="small fw-semibold">@item.LoanCode</td>
+                        <td class="small">
+                            <div>@item.MemberName</div>
+                            <span class="text-muted">@item.MemberCode</span>
+                        </td>
+                        <td class="fw-bold">@item.Barcode</td>
+                        <td>
+                            <div>@item.BookTitle</div>
+                            @if (!string.IsNullOrWhiteSpace(item.Notes))
+                            {
+                                <small class="text-muted">Ghi chú: @item.Notes</small>
+                            }
+                        </td>
+                        <td class="text-center small">
+                            @item.DueAt.ToString("dd/MM/yyyy")
+                            @if (item.OverdueDays > 0)
+                            {
+                                <div class="text-danger">(Trễ @item.OverdueDays ngày)</div>
+                            }
+                        </td>
+                        <td class="text-center small">
+                            @if (item.IsLost)
+                            {
+                                <span class="badge bg-danger">Báo mất</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-success">Đã trả (@item.ReturnCondition)</span>
+                            }
+                        </td>
+                        <td class="text-end fw-semibold">@item.Fine.ToString("N0")</td>
+                    </tr>
+                }
+            </tbody>
+            <tfoot>
+                <tr class="table-light">
+                    <td colspan="7" class="text-end fw-bold">
+                        Tổng cộng (Đã trả: @Model.ReturnedCount cuốn | Báo mất: @Model.LostCount cuốn):
+                    </td>
+                    <td class="text-end fw-bold text-danger">@Model.TotalFine.ToString("N0") đ</td>
+                </tr>
+            </tfoot>
+        </table>
+
+        <div class="row text-center mt-5">
+            <div class="col-6">
+                <div class="fw-bold">Người trả sách</div>
+                <small class="text-muted">(Ký, ghi rõ họ tên)</small>
+            </div>
+            <div class="col-6">
+                <div class="fw-bold">Thủ thư nhận sách</div>
+                <small class="text-muted">(Ký, ghi rõ họ tên)</small>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

@@ -79,6 +79,8 @@ namespace SLib23T1020135.Models.DTOs
         public string CopyCondition { get; set; } = "Good";
         public string CopyStatus { get; set; } = "Available";
         public decimal? AcquisitionPrice { get; set; }
+        public bool IsReferenceOnly { get; set; }
+        public int AvailableCopiesOfBook { get; set; }
     }
 
     /// <summary>
@@ -132,6 +134,7 @@ namespace SLib23T1020135.Models.DTOs
         public string MemberName { get; set; } = string.Empty;
         public string MemberStatus { get; set; } = "Active";
         public DateTime? MemberExpiredAt { get; set; }
+        public int LoanPeriodDays { get; set; }
         public bool IsMemberCardInvalid =>
             MemberStatus != "Active"
             || (MemberExpiredAt.HasValue && MemberExpiredAt.Value.Date < DateTime.Today);
@@ -186,6 +189,7 @@ namespace SLib23T1020135.Models.DTOs
         public string MemberName { get; set; } = string.Empty;
         public string MemberStatus { get; set; } = "Active";
         public DateTime? MemberExpiredAt { get; set; }
+        public int LoanPeriodDays { get; set; }
         public bool IsMemberCardInvalid =>
             MemberStatus != "Active"
             || (MemberExpiredAt.HasValue && MemberExpiredAt.Value.Date < DateTime.Today);
@@ -283,6 +287,33 @@ namespace SLib23T1020135.Models.DTOs
         public int ReturnedCount { get; set; }
         public int LostCount { get; set; }
         public decimal TotalFine { get; set; }
+        public List<ReturnReceiptItemDTO> Items { get; set; } = new();
+    }
+
+    public class ReturnReceiptItemDTO
+    {
+        public string LoanCode { get; set; } = string.Empty;
+        public string MemberCode { get; set; } = string.Empty;
+        public string MemberName { get; set; } = string.Empty;
+        public string Barcode { get; set; } = string.Empty;
+        public string BookTitle { get; set; } = string.Empty;
+        public DateTime DueAt { get; set; }
+        public int OverdueDays { get; set; }
+        public string BorrowCondition { get; set; } = "Good";
+        public string ReturnCondition { get; set; } = "Good";
+        public bool IsLost { get; set; }
+        public decimal Fine { get; set; }
+        public string? Notes { get; set; }
+    }
+
+    public class ReturnReceiptDTO
+    {
+        public DateTime ReturnedAt { get; set; } = DateTime.Now;
+        public string EmployeeName { get; set; } = string.Empty;
+        public int ReturnedCount { get; set; }
+        public int LostCount { get; set; }
+        public decimal TotalFine { get; set; }
+        public List<ReturnReceiptItemDTO> Items { get; set; } = new();
     }
 
     public class DashboardDTO

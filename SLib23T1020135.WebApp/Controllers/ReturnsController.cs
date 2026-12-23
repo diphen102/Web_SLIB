@@ -2,12 +2,15 @@
 using Microsoft.AspNetCore.Mvc;
 using SLib23T1020135.BusinessLayer;
 using SLib23T1020135.Models.DTOs;
+using SLib23T1020135.WebApp.AppCodes;
+using System.Text.Json;
 
 namespace SLib23T1020135.WebApp.Controllers;
 
 [Authorize]
 public class ReturnsController(LoanService _loanService) : Controller
 {
+    private const string SessionReturnReceiptKey = "SLIB_LAST_RETURN_RECEIPT";
     public IActionResult Index(string? memberCode = null)
     {
         ViewBag.Title = "Quản lý trả sách";
@@ -82,7 +85,8 @@ public class ReturnsController(LoanService _loanService) : Controller
         }
         catch (Exception ex)
         {
-            return BadRequest(new { success = false, message = ex.Message });
+            System.Diagnostics.Debug.WriteLine($"[LỖI HỆ THỐNG - Returns]: {ex.Message}");
+            return BadRequest(new { success = false, message = ErrorMessageHelper.ToVietnamese(ex) });
         }
     }
 
@@ -92,16 +96,44 @@ public class ReturnsController(LoanService _loanService) : Controller
         try
         {
             var summary = await _loanService.ReturnItemsAsync(inputs);
+
+            var receipt = new ReturnReceiptDTO
+            {
+                ReturnedAt = DateTime.Now,
+                EmployeeName = User.GetUserData()?.DisplayName ?? "Thủ thư",
+                ReturnedCount = summary.ReturnedCount,
+                LostCount = summary.LostCount,
+                TotalFine = summary.TotalFine,
+                Items = summary.Items
+            };
+            HttpContext.Session.SetString(SessionReturnReceiptKey, JsonSerializer.Serialize(receipt));
+
             return Json(new
             {
                 success = true,
                 summary,
+                receiptUrl = Url.Action("PrintReceipt", "Returns"),
                 message = $"Hoàn tất: Trả {summary.ReturnedCount} cuốn, Báo mất {summary.LostCount} cuốn. Tổng tiền phạt: {summary.TotalFine:N0} VNĐ."
             });
         }
         catch (Exception ex)
         {
-            return BadRequest(new { success = false, message = ex.Message });
+            System.Diagnostics.Debug.WriteLine($"[LỖI HỆ THỐNG - Returns]: {ex.Message}");
+            return BadRequest(new { success = false, message = ErrorMessageHelper.ToVietnamese(ex) });
         }
+    }
+
+    [HttpGet]
+    public IActionResult PrintReceipt()
+    {
+        var raw = HttpContext.Session.GetString(SessionReturnReceiptKey);
+        if (string.IsNullOrEmpty(raw))
+            return RedirectToAction("Index");
+
+        var receipt = JsonSerializer.Deserialize<ReturnReceiptDTO>(raw);
+        if (receipt == null)
+            return RedirectToAction("Index");
+
+        return View(receipt);
     }
 }
